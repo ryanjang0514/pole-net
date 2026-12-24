@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pole Net</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a fabrication tool — terse labels, real cm, nothing decorative.
+   IDEA: a shop-floor jig: the pole in 3D, solid colour plates dragged onto it, cut files out.
+   PICTURE: the 3D pole fills the screen; the flat pattern slides in beside it.
+   COLOUR and TYPE: concrete grey, black ink, safety-yellow selection. Archivo.
+   LAYOUT: controls | 3D | (flat pattern); stacks 3D, flat, controls on narrow screens. */
+:root{color-scheme:light dark;
+--bg:light-dark(#dcdcd7,#171716);--panel:light-dark(#f3f3ef,#21211f);--ink:light-dark(#121212,#ecebe6);
+--mute:light-dark(#5d5d58,#a2a19a);--line:light-dark(#c3c3bc,#3a3a37);--pole:light-dark(#c6c8c3,#454744);
+--paper:light-dark(#fafaf7,#2a2a28);--grid:light-dark(#e6e6e0,#323230);--acc:#ffe100;--field:light-dark(#fff,#2c2c2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:310px minmax(0,1fr) minmax(0,.8fr);grid-template-rows:minmax(0,1fr);height:100dvh}
+.app.noflat{grid-template-columns:310px minmax(0,1fr) 0}
+.app.noflat #netv{display:none}
+aside{overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:4px 14px 40px}
+.view{position:relative;overflow:hidden;border-right:1px solid var(--line)}
+#netv{background:var(--bg)}#v3{background:light-dark(#e9e9e5,#121211)}
+#net{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#three{position:absolute;inset:0;touch-action:none}#three canvas{display:block;width:100%!important;height:100%!important}
+#three.drop{outline:3px dashed var(--acc);outline-offset:-6px}
+.bar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;pointer-events:none}
+.bar>*{pointer-events:auto}
+.chip{background:var(--panel);padding:0 8px;border-radius:4px;border:1px solid var(--line)}
+details{border-bottom:1px solid var(--line);padding:10px 0}
+summary{font-weight:700;font-size:15px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+summary::after{content:'+';font-weight:400;color:var(--mute)}details[open]>summary::after{content:'−'}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+.row.two{grid-template-columns:repeat(2,minmax(0,1fr))}.row.one{grid-template-columns:1fr}.row.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+label.f{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mute)}
+label.c{display:flex;gap:8px;align-items:center;font-size:14px;min-height:32px;cursor:pointer}
+input,select,button{font:inherit;color:var(--ink)}
+input[type=number],input[type=text],select{width:100%;padding:6px 7px;border:1px solid var(--line);border-radius:4px;background:var(--field);min-height:34px}
+input[type=color]{width:100%;height:34px;padding:2px;border:1px solid var(--line);border-radius:4px;background:var(--field)}
+input[type=range]{width:100%;accent-color:var(--ink)}
+button{min-height:34px;padding:6px 10px;border:1px solid var(--ink);background:var(--field);border-radius:4px;cursor:pointer;font-weight:500}
+button:hover{background:var(--ink);color:var(--bg)}
+button.pri{background:var(--ink);color:var(--bg)}button.pri:hover{background:var(--acc);color:#111;border-color:#111}
+button.on{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.btns button{flex:1 1 auto}
+.seg{border:1px solid var(--line);border-radius:6px;padding:8px;margin:8px 0;background:var(--paper)}
+.seg .top{display:flex;gap:6px;align-items:center}.seg .top input{flex:1}
+.seg .top button{min-height:30px;padding:2px 8px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tile{position:relative;aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:var(--paper);cursor:grab;padding:8px;min-height:54px}
+.tile:hover{border-color:var(--ink)}.tile svg{width:100%;height:100%;overflow:visible}
+.tile .ed{position:absolute;right:2px;top:2px;min-height:0;padding:0 5px;font-size:12px;border:0;background:transparent;opacity:.6}
+.tile.add{cursor:pointer;font-size:22px;color:var(--mute)}
+.sw{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:8px 0}
+.sw button{min-height:26px;padding:0;border:1px solid var(--line);border-radius:50%;aspect-ratio:1}
+.sw button.cur{outline:2px solid var(--ink);outline-offset:2px}
+.empty{color:var(--mute);padding:4px 0 8px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:4px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+#toast.on{opacity:1}
+.msg3{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);padding:20px;text-align:center}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:10;padding:16px}
+.dlg{background:var(--panel);border-radius:8px;padding:16px;width:min(560px,100%);max-height:100%;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px}
+.dlg h2{margin:0 0 6px;font-size:16px;grid-column:1/-1}
+#shapeCv{width:100%;aspect-ratio:1;border:1px solid var(--line);border-radius:6px;background:var(--paper);touch-action:none;cursor:crosshair}
+.k{font-size:12px;color:var(--mute)}
+@media(max-width:1100px){.app,.app.noflat{grid-template-columns:280px minmax(0,1fr);grid-template-rows:1fr auto}.app #netv{grid-column:2;grid-row:2;height:40vh;border-top:1px solid var(--line)}aside{grid-row:1/3}}
+@media(max-width:700px){.app,.app.noflat{display:flex;flex-direction:column;height:auto}aside{order:3;border:0}.view{height:64vh;border-bottom:1px solid var(--line)}.app #netv{height:50vh}
+ input[type=number],input[type=text],select,button{font-size:16px;min-height:44px}.dlg{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="app noflat" id="app">
+<aside>
+ <details open><summary>Object</summary>
+  <div class="btns" id="kinds"><button data-k="pole">Pole</button><button data-k="bent">Bent box</button><button data-k="basket">Litter basket</button></div>
+  <div class="btns" id="presets"></div>
+  <div id="segWrap"><div class="k">Segments, bottom → top</div><div id="segs"></div><div class="btns"><button id="addSeg">+ Segment</button></div></div>
+  <div id="bentWrap" hidden></div>
+  <div class="row two"><label class="f">Flat piece gap (cm)<input type="number" id="gap" min="0" step="1"></label><div></div></div>
+ </details>
+
+ <details open><summary>Stickers</summary>
+  <div class="tiles" id="tiles"></div>
+  <div class="sw" id="swatches"></div>
+  <div class="row two"><label class="f">New sticker colour<input type="color" id="curColor"></label><label class="c" style="align-self:end"><input type="checkbox" id="edges"> Show edges</label></div>
+  <label class="c"><input type="checkbox" id="mono"> Same colour for all</label>
+  <div class="btns"><label class="c" style="flex:1 1 auto;justify-content:center;border:1px solid var(--ink);border-radius:4px;cursor:pointer;min-height:34px">Upload SVG shape<input type="file" id="svgIn" accept=".svg,image/svg+xml" multiple hidden></label><button id="clearAll">Clear all</button></div>
+ </details>
+
+ <details open><summary>Selected</summary><div id="props"></div></details>
+
+
+ <details open><summary>Fabricate</summary>
+  <div class="row two"><label class="f">Material thickness (mm)<input type="number" id="thick" min="0.3" max="20" step="0.1" value="1.5"></label>
+   <label class="f">Units<select id="units"><option value="mm" selected>mm</option><option value="in">inch</option></select></label></div>
+  <div class="btns"><button class="pri" id="exParts">Sticker parts · DXF</button></div>
+  <div class="btns"><button id="exFlat">Flat pattern · DXF + SVG</button></div>
+  <div class="btns"><button id="ex3dm">3D model · STL + OBJ</button></div>
+  <div class="btns"><button id="exSnap">3D snapshot PNG</button></div>
+  <div class="btns"><button id="saveProj">Save project</button><label class="c" style="flex:1 1 auto;justify-content:center;border:1px solid var(--ink);border-radius:4px;cursor:pointer">Open project<input type="file" id="loadProj" accept=".json,application/json" hidden></label></div>
+ </details>
+</aside>
+
+<section class="view" id="v3">
+ <div id="three"></div>
+ <div class="bar">
+  <button id="undo" title="Undo (⌘Z)">↶</button><button id="redo" title="Redo (⇧⌘Z)">↷</button>
+  <label class="c chip"><input type="checkbox" id="showPole" checked> <span id="showPoleLbl">Pole</span></label>
+  <label class="c chip"><input type="checkbox" id="spin"> Spin</label>
+  <button id="cam">Reset view</button>
+  <button id="flatBtn">Flat pattern</button>
+ </div>
+</section>
+
+<section class="view" id="netv">
+ <canvas id="net"></canvas>
+ <div class="bar"><button id="fit">Fit</button><button id="zin">＋</button><button id="zout">－</button></div>
+</section>
+</div>
+
+<div class="modal" id="shapeModal" hidden>
+ <div class="dlg" role="dialog" aria-label="Shape editor">
+  <h2 id="shapeTitle">New shape</h2>
+  <div><canvas id="shapeCv" width="640" height="640"></canvas>
+   <div class="k">Drag points · click an edge to add a point · double-click a point to remove it</div></div>
+  <div>
+   <label class="f">Name<input type="text" id="shName" maxlength="24"></label>
+   <div class="row two"><label class="f">Sides<input type="number" id="shN" value="6" min="3" max="40"></label><button id="shPoly" style="align-self:end">Polygon</button></div>
+   <div class="row two"><label class="f">Inner %<input type="number" id="shIn" value="45" min="5" max="95"></label><button id="shStar" style="align-self:end">Star</button></div>
+   <div class="btns"><button id="shBlob">Random blob</button><button id="shSmooth">Smooth</button></div>
+   <div class="btns"><button id="shFlipX">Flip ↔</button><button id="shFlipY">Flip ↕</button></div>
+   <div class="btns"><label class="c" style="flex:1 1 auto;justify-content:center;border:1px solid var(--ink);border-radius:4px;cursor:pointer;min-height:34px">Import SVG<input type="file" id="shSvg" accept=".svg,image/svg+xml" hidden></label></div>
+   <div class="btns"><button class="pri" id="shSave">Save shape</button></div>
+   <div class="btns"><button id="shDel">Delete shape</button><button id="shCancel">Cancel</button></div>
+  </div>
+ </div>
+</div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), TAU=Math.PI*2, lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), mod1=v=>((v%1)+1)%1;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let uid=1;const nid=p=>p+(uid++)+Math.random().toString(36).slice(2,5);
+const PALETTE=['#e63a2e','#ff7a1a','#ffd400','#1f9e5a','#2a5bd7','#7cc7ff','#6b4bd6','#ff7eb6','#151515','#f7f5ef','#c4c8ce','#8a5a3b','#0f5b4f','#b8001f','#f1e6c8','#ffffff'];
+const BUILTIN={rect:{name:'Rectangle',type:'poly',pts:[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]],aspect:1.6,builtin:1},
+ circle:{name:'Circle',type:'ellipse',aspect:1,builtin:1},
+ tri:{name:'Triangle',type:'poly',pts:[[0,-.5],[.5,.5],[-.5,.5]],aspect:1.15,builtin:1}};
+const S={kind:'pole',objs:{},bp:null,segs:[],gap:10,st:[],sel:null,shapes:JSON.parse(JSON.stringify(BUILTIN)),color:'#e63a2e',edges:false};
+const PRE={
+ p1:[{name:'Base',type:'poly',n:4,wb:42,wt:33,h:44},{name:'Collar',type:'round',n:4,wb:27,wt:23,h:8},{name:'Shaft',type:'round',n:4,wb:21,wt:17,h:300}],
+ p2:[{name:'Base',type:'poly',n:4,wb:38,wt:29,h:36},{name:'Collar',type:'poly',n:8,wb:11,wt:8.5,h:12},{name:'Shaft',type:'round',n:4,wb:20,wt:16,h:300}],
+ p3:[{name:'Shaft',type:'round',n:4,wb:20,wt:20,h:300}]};
+const mkSegs=a=>a.map(g=>({id:nid('g'),...g}));
+
+/* ================= geometry: segment → 3D surface + exact unfolding (+ inverse) ================= */
+function geom(g){
+ const h=Math.max(.5,+g.h||1);
+ if(g.type!=='poly'){
+  const rb=Math.max(.5,g.wb/2),rt=Math.max(.5,g.wt/2),L=Math.hypot(h,rb-rt);
+  const pos=(s,t)=>{const r=lerp(rb,rt,t),a=(s-.5)*TAU;return[r*Math.sin(a),t*h,r*Math.cos(a)]};
+  const base={pos,folds:[],faces:1,h,apoT:rt,n:0};
+  if(Math.abs(rb-rt)<1e-3){const C=TAU*rb;return{...base,net:(s,t)=>[(s-.5)*C,t*h],inv:(x,y)=>[x/C+.5,y/h],seam:{dx:C}}}
+  if(rb>rt){const Lb=L*rb/(rb-rt),F=TAU*rb/Lb;return{...base,fan:1,net:(s,t)=>{const p=Lb-t*L,a=(s-.5)*F;return[p*Math.sin(a),Lb-p*Math.cos(a)]},
+   inv:(x,y)=>{const dy=y-Lb;return[Math.atan2(x,-dy)/F+.5,(Lb-Math.hypot(x,dy))/L]},seam:{ax:0,ay:Lb,phi:F}}}
+  const Lt=L*rt/(rt-rb),F=TAU*rt/Lt,ay=L-Lt;
+  return{...base,fan:1,net:(s,t)=>{const p=Lt-(1-t)*L,a=(s-.5)*F;return[p*Math.sin(a),ay+p*Math.cos(a)]},
+   inv:(x,y)=>{const dy=y-ay;return[Math.atan2(x,dy)/F+.5,1-(Lt-Math.hypot(x,dy))/L]},seam:{ax:0,ay,phi:-F}};
+ }
+ const n=Math.max(3,Math.min(24,Math.round(g.n||4))),ab=Math.max(.5,+g.wb),at=Math.max(.5,+g.wt);
+ const k=1/(2*Math.tan(Math.PI/n)),ks=1/(2*Math.sin(Math.PI/n)),Rb=ab*ks,Rt=at*ks,sl=Math.hypot(h,(ab-at)*k);
+ const corner=(i,t)=>{const R=lerp(Rb,Rt,t),a=(i/n-.5)*TAU;return[R*Math.sin(a),t*h,R*Math.cos(a)]};
+ const fi=s=>{let i=Math.floor(s*n+1e-9);i=Math.max(0,Math.min(n-1,i));return[i,s*n-i]};
+ const pos=(s,t)=>{const[i,u]=fi(s),A=corner(i,t),B=corner(i+1,t);return[lerp(A[0],B[0],u),A[1],lerp(A[2],B[2],u)]};
+ const folds=[];for(let i=1;i<n;i++)folds.push(i/n);
+ const base={pos,folds,faces:n,h,apoT:at*k,n};
+ if(Math.abs(ab-at)<1e-3){const C=n*ab;return{...base,net:(s,t)=>[(s-.5)*C,t*sl],inv:(x,y)=>[x/C+.5,y/sl],seam:{dx:C}}}
+ const D=sl*ab/(ab-at),sg=Math.sign(D),be=Math.atan(ab/2/Math.abs(D));
+ const gam=i=>sg*((i+.5)-n/2)*2*be;
+ const net=(s,t)=>{const[i,u]=fi(s),vx=(u-.5)*lerp(ab,at,t),vy=t*sl-D,a=gam(i),c=Math.cos(a),si=Math.sin(a);return[c*vx-si*vy,D+si*vx+c*vy]};
+ const inv=(x,y)=>{const vx=x,vy=y-D,a=sg>0?Math.atan2(vx,-vy):Math.atan2(vx,vy),i=Math.floor(a/(2*be)+n/2),g2=-gam(i),c=Math.cos(g2),si=Math.sin(g2);
+  const xl=c*vx-si*vy,yl=si*vx+c*vy+D,t=yl/sl,u=xl/lerp(ab,at,t)+.5;return[(i+u)/n,t]};
+ return{...base,net,inv,seam:{ax:0,ay:D,phi:sg*n*2*be}};
+}
+const ringXZ=(g,t,N)=>{const r=[];for(let i=0;i<N;i++){const q=g.pos(i/N,t);r.push([q[0],q[2]])}return r};
+const segLabel=g=>`${g.name} — ${g.type==='poly'?g.n+'-sided, side ':'⌀'}${+g.wb}→${+g.wt} × ${+g.h} cm`;
+
+/* ================= objects + flat layout (cm, y-down) ================= */
+let LAY=null;const M=6;
+const BENT_SRC={wd:35,dp:20,l1:69,ri:0,ang:138,l2:16};
+const BENT_PRE={photo:{wd:35,dp:35,l1:60,ri:0,ang:138,l2:16},hook:{wd:34,dp:18,l1:72,ri:6,ang:150,l2:14},arch:{wd:24,dp:34,l1:40,ri:24,ang:180,l2:40}};
+function bbOf(pts){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,y]of pts){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}return[a,c,b,d]}
+function layout(){if(S.kind==='bent')layoutBent();else layoutStack()}
+// pole / basket: stacked round or polygon frustums, flat ledges where the next one is narrower
+function layoutStack(){
+ let cur=0,y0=0,side=0;const P=[],G=S.segs.map(geom);
+ const add=(p,raw)=>{const[a,c,b,d]=bbOf(raw);Object.assign(p,{raw,offY:cur-c,mnx:a,mxx:b});P.push(p);cur+=d-c+S.gap};
+ S.segs.forEach((sg,j)=>{
+  const g=G[j],N=g.faces>1?g.faces*2:180,raw=[];
+  for(let i=0;i<=N;i++)raw.push(g.net(i/N,0));
+  for(let i=N;i>=0;i--)raw.push(g.net(i/N,1));
+  add({kind:'side',j,sg,g,y0,L:String.fromCharCode(65+side++)},raw);
+  y0+=g.h;
+  const gn=G[j+1];
+  if(gn){const inner=ringXZ(gn,0,gn.faces>1?gn.faces:128),inMax=Math.max(...inner.map(([x,z])=>Math.hypot(x,z)));
+   if(g.apoT-inMax>.3){const outer=ringXZ(g,1,g.faces>1?g.faces:128);
+    const ra=g.faces>1?Math.PI/g.faces:0,c=Math.cos(ra),si=Math.sin(ra),loc=(x,z)=>[c*x+si*z,si*x-c*z];
+    const p={kind:'ledge',j,sg,y0,outerXZ:outer,holeXZ:inner,loc,L:P[P.length-1].L+'′'};
+    add(p,outer.map(([x,z])=>loc(x,z)));p.hraw=inner.map(([x,z])=>loc(x,z))}}
+ });
+ const top=cur-S.gap,mnx=Math.min(...P.map(p=>p.mnx)),mxx=Math.max(...P.map(p=>p.mxx));
+ P.forEach(p=>{
+  p.cv=(x,y)=>[x-mnx+M,top-(y+p.offY)+M];
+  p.uncv=(X,Y)=>[X-M+mnx,top-(Y-M)-p.offY];
+  p.out=p.raw.map(q=>p.cv(q[0],q[1]));
+  p.key=p.sg.id+':'+p.kind;
+  const nm=p.sg.name.replace(/[^\w-]+/g,'_');
+  if(p.kind==='side'){
+   const g=p.g;
+   p.to=(s,t)=>{const q=g.net(s,t);return p.cv(q[0],q[1])};
+   const sm=g.seam;
+   if(sm.dx!==undefined)p.seam={dx:sm.dx};else{const A=p.cv(sm.ax,sm.ay);p.seam={ax:A[0],ay:A[1],phi:-sm.phi}}
+   p.periodic=true;p.clampB=[0,1];p.circ=g.n?g.n*+p.sg.wb:Math.PI*+p.sg.wb;
+   p.paramNet=(a,b)=>p.to(mod1(a),clamp(b,0,.999));
+   p.upNet=(a,b)=>{const s=mod1(a),t=clamp(b,0,.999),q0=p.to(s,t),q1=p.to(s,t+.001);return[q1[0]-q0[0],q1[1]-q0[1]]};
+   p.inv=(X,Y)=>{const[lx,ly]=p.uncv(X,Y),[s,t]=g.inv(lx,ly);return[mod1(s),t]};
+   p.w2p=v=>{const t=clamp((v.y-p.y0)/g.h,0,1);let s=mod1(Math.atan2(v.x,v.z)/TAU+.5);
+    if(g.n){const n=g.n,i=Math.min(n-1,Math.floor(s*n)),A=g.pos(i/n,t),B=g.pos((i+1)/n,t),dx=B[0]-A[0],dz=B[2]-A[2];
+     const u=clamp(((v.x-A[0])*dx+(v.z-A[2])*dz)/(dx*dx+dz*dz),0,1);s=mod1((i+u)/n)}
+    return[s,t]};
+   p.p3=(a,b)=>{const e=1e-4,s=mod1(a),P0=g.pos(s,b),s1=Math.max(0,s-e),s2=Math.min(1,s+e),t1=Math.max(0,b-e),t2=Math.min(1,b+e);
+    const A=g.pos(s1,b),B=g.pos(s2,b),C=g.pos(s,t2),D=g.pos(s,t1),ds=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],dt=[C[0]-D[0],C[1]-D[1],C[2]-D[2]];
+    let N=[ds[1]*dt[2]-ds[2]*dt[1],ds[2]*dt[0]-ds[0]*dt[2],ds[0]*dt[1]-ds[1]*dt[0]];const l=Math.hypot(...N)||1;N=N.map(v=>v/l);
+    return{P:[P0[0],P0[1]+p.y0,P0[2]],N}};
+   p.foldSegs=g.folds.map(f=>[p.to(f,0),p.to(f,1)]);
+   p.rand=()=>[Math.random(),.05+Math.random()*(g.h>120?.55:.85)];
+   p.label=`${p.L} · ${segLabel(p.sg)}`;p.fname=`${p.L}-${nm}`;
+  } else {
+   p.hole=p.hraw.map(q=>p.cv(q[0],q[1]));
+   p.periodic=false;p.clampB=null;
+   p.paramNet=(a,b)=>p.cv(...p.loc(a,b));
+   p.upNet=(a,b)=>{const q=p.cv(...p.loc(a,b)),c=p.cv(...p.loc(0,0));let ux=c[0]-q[0],uy=c[1]-q[1];if(Math.hypot(ux,uy)<1e-3){ux=0;uy=-1}return[ux,uy]};
+   p.inv=(X,Y)=>{const[lx,ly]=p.uncv(X,Y);return p.loc(lx,ly)};
+   p.w2p=v=>[v.x,v.z];
+   p.p3=(a,b)=>({P:[a,p.y0,b],N:[0,1,0]});
+   p.foldSegs=[];
+   const[ax,az,bx,bz]=bbOf(p.outerXZ);
+   p.rand=()=>{for(let k=0;k<300;k++){const x=lerp(ax,bx,Math.random()),z=lerp(az,bz,Math.random());if(pip(p.outerXZ,x,z)&&!pip(p.holeXZ,x,z))return[x,z]}return[(ax+bx)/2,bz]};
+   p.label=`${p.L} · ${p.sg.name} top`;p.fname=`${p.L.replace('′','')}-${nm}-top`;
+  }
+  const b=bbOf(p.out);p.bb=b;
+ });
+ LAY={P,W:mxx-mnx+2*M,H:top+2*M,totalH:y0,maxR:Math.max(...S.segs.map(s=>(s.type==='poly'?s.wb/(2*Math.sin(Math.PI/(s.n||4))):s.wb/2)))};
+ LAY.E=[];
+ {const sides=P.filter(p=>p.kind==='side'),Ss=g=>g.n?[...Array(g.n+1).keys()].map(k=>k/g.n):[...Array(129).keys()].map(i=>i/128);
+  for(const p of sides){const next=sides.find(q=>q.j===p.j+1),led=P.find(q=>q.kind==='ledge'&&q.j===p.j);
+   if(led){const ss=Ss(p.g);LAY.E.push({A:p,B:led,a:ss.map(s=>p.to(s,1)),b:ss.map(s=>{const q=p.g.pos(s,1);return led.paramNet(q[0],q[2])})});
+    if(next){const s2=Ss(next.g);LAY.E.push({A:next,B:led,a:s2.map(s=>next.to(s,0)),b:s2.map(s=>{const q=next.g.pos(s,0);return led.paramNet(q[0],q[2])})})}}
+   else if(next){const ss=[...new Set([...Ss(p.g),...Ss(next.g)])].sort((a,b)=>a-b);LAY.E.push({A:p,B:next,a:ss.map(s=>p.to(s,1)),b:ss.map(s=>next.to(s,0))})}}}
+ buildDirs();
+
+}
+// bent box: rectangular tube — straight leg, circular bend, optional second leg
+function bentModel(bp){
+ const wd=Math.max(2,+bp.wd||2),dp=Math.max(2,+bp.dp||2),l1=Math.max(0,+bp.l1||0),ri=Math.max(0,+bp.ri||0),th=clamp(+bp.ang||0,0,270)*Math.PI/180,l2=Math.max(0,+bp.l2||0);
+ const rc=ri+wd/2,La=rc*th,Lt=l1+La+l2,ce=[-rc+rc*Math.cos(th),l1+rc*Math.sin(th)],te=[-Math.sin(th),Math.cos(th)],ne=[-Math.cos(th),-Math.sin(th)];
+ const at=s=>{if(s<=l1)return{c:[0,s],n:[-1,0]};
+  if(s<=l1+La){const f=(s-l1)/rc;return{c:[-rc+rc*Math.cos(f),l1+rc*Math.sin(f)],n:[-Math.cos(f),-Math.sin(f)]}}
+  const d=s-l1-La;return{c:[ce[0]+te[0]*d,ce[1]+te[1]*d],n:ne}};
+ const pt=(s,w)=>{const q=at(s);return[q.c[0]+q.n[0]*w,q.c[1]+q.n[1]*w]};
+ const NA=Math.max(2,Math.ceil(th/(Math.PI/48))),sv=[0,l1];for(let i=1;i<NA;i++)sv.push(l1+La*i/NA);sv.push(l1+La,Lt);
+ const svU=[...new Set(sv.map(v=>+v.toFixed(6)))].sort((a,b)=>a-b);
+ const prof=[...svU.map(s=>pt(s,-wd/2)),...svU.slice().reverse().map(s=>pt(s,wd/2))];
+ const[mnx,mny,mxx,mxy]=bbOf(prof),sh=[-(mnx+mxx)/2,-Math.min(0,mny)];
+ const band=w=>{const R=rc-w,Lb=l1+R*th+l2;
+  return{R,Lb,sOf:l=>l<=l1?l:(R>0&&l<=l1+R*th?l1+(l-l1)/R*rc:l1+La+(l-l1-R*th)),lOf:s=>s<=l1?s:(s<=l1+La?l1+(s-l1)/rc*R:l1+R*th+(s-l1-La))}};
+ const proj=(x,y)=>{const c=[];const s1=clamp(y,0,l1);c.push({s:s1,d:Math.hypot(x,y-s1)});
+  if(th>0){let f=Math.atan2(y-l1,x+rc);if(f<-Math.PI/2)f+=TAU;f=clamp(f,0,th);c.push({s:l1+rc*f,d:Math.hypot(x+rc-rc*Math.cos(f),y-l1-rc*Math.sin(f))})}
+  if(l2>0){const dd=clamp((x-ce[0])*te[0]+(y-ce[1])*te[1],0,l2);c.push({s:l1+La+dd,d:Math.hypot(x-ce[0]-te[0]*dd,y-ce[1]-te[1]*dd)})}
+  c.sort((a,b)=>Math.abs(a.d-wd/2)-Math.abs(b.d-wd/2));return c[0].s};
+ return{wd,dp,l1,ri,th,l2,rc,La,Lt,te,ne,ce,at,pt,sv:svU,prof:prof.map(([x,y])=>[x+sh[0],y+sh[1]]),sh,band,proj,top:mxy+sh[1],half:(mxx-mnx)/2};
+}
+function layoutBent(){
+ const m=bentModel(S.bp),P=[],D=m.dp,sx=x=>x+m.sh[0],sy=y=>y+m.sh[1],prof=m.prof;
+ const[pa,pb,pc,pd]=bbOf(prof);
+ for(const sd of[1,-1]){
+  P.push({kind:sd>0?'front':'back',name:sd>0?'Front':'Back',raw:prof.map(([x,y])=>[sd*x,y]),toL:(a,b)=>[sd*a,b],fromL:(lx,ly)=>[sd*lx,ly],
+   clampB:null,w2p:v=>[v.x,v.y],p3:(a,b)=>({P:[a,b,sd*D/2],N:[0,0,sd]}),geoKind:'face',sd,prof,
+   rand:()=>{for(let k=0;k<300;k++){const x=lerp(pa,pc,Math.random()),y=lerp(pb,pd,Math.random());if(pip(prof,x,y))return[x,y]}return[0,10]}});
+ }
+ for(const[w,kind,name,sg]of[[-m.wd/2,'outer','Outer band',-1],[m.wd/2,'inner','Inner band',1]]){
+  const bd=m.band(w);if(bd.Lb<1)continue;
+  P.push({kind,name,raw:[[-D/2,0],[D/2,0],[D/2,bd.Lb],[-D/2,bd.Lb]],toL:(a,b)=>[sg*b,a],fromL:(lx,ly)=>[ly,sg*lx],clampB:[-D/2,D/2],
+   w2p:v=>[bd.lOf(m.proj(v.x-m.sh[0],v.y-m.sh[1])),v.z],
+   p3:(a,b)=>{const q=m.at(bd.sOf(clamp(a,0,bd.Lb))),x=q.c[0]+q.n[0]*w,y=q.c[1]+q.n[1]*w,ns=w<0?-1:1;return{P:[sx(x),sy(y),b],N:[q.n[0]*ns,q.n[1]*ns,0]}},
+   rand:()=>[Math.random()*bd.Lb,(Math.random()-.5)*D*.7],geoKind:'band',bd,m,dp:D});
+ }
+ const ec=m.at(m.Lt).c,n=m.ne,t=m.te;
+ if(sy(ec[1])>m.wd*.6){
+  P.push({kind:'end',name:'End',raw:[[-D/2,-m.wd/2],[D/2,-m.wd/2],[D/2,m.wd/2],[-D/2,m.wd/2]],toL:(a,b)=>[-b,a],fromL:(lx,ly)=>[ly,-lx],clampB:[-D/2,D/2],
+   w2p:v=>{const x=v.x-m.sh[0]-ec[0],y=v.y-m.sh[1]-ec[1];return[x*n[0]+y*n[1],v.z]},
+   p3:(a,b)=>({P:[sx(ec[0]+n[0]*a),sy(ec[1]+n[1]*a),b],N:[t[0],t[1],0]}),
+   rand:()=>[(Math.random()-.5)*m.wd*.6,(Math.random()-.5)*D*.6],geoKind:'end',wd:m.wd,dp:D});
+ }
+ let ox=M;const H=Math.max(...P.map(p=>{const b=bbOf(p.raw);p.bx0=b[0];p.by0=b[1];p.bw=b[2]-b[0];return b[3]-b[1]}));
+ P.forEach((p,i)=>{
+  p.ox=ox;ox+=p.bw+S.gap;p.L=String.fromCharCode(65+i);p.key='bent:'+p.kind;p.periodic=false;p.foldSegs=[];
+  p.cv=(x,y)=>[x-p.bx0+p.ox,H-(y-p.by0)+M];p.uncv=(X,Y)=>[X-p.ox+p.bx0,H+M-Y+p.by0];
+  p.out=p.raw.map(q=>p.cv(...q));p.bb=bbOf(p.out);
+  p.paramNet=(a,b)=>p.cv(...p.toL(a,b));p.upNet=()=>[0,-1];p.inv=(X,Y)=>p.fromL(...p.uncv(X,Y));
+  if(p.geoKind==='band'&&p.bd.R*m.th<.05&&m.th>0&&m.l1>0&&m.l1<p.bd.Lb)p.foldSegs=[[p.paramNet(m.l1,-D/2),p.paramNet(m.l1,D/2)]];
+  p.label=`${p.L} · ${p.name}`;p.fname=`${p.L}-${p.name.replace(/\s+/g,'_')}`;
+ });
+ LAY={P,W:ox-S.gap+M,H:H+2*M,totalH:m.top,maxR:Math.max(m.half,D/2)};
+ LAY.E=[];
+ {const F=P.find(k=>k.kind==='front'),Bk=P.find(k=>k.kind==='back'),O=P.find(k=>k.kind==='outer'),I=P.find(k=>k.kind==='inner'),E=P.find(k=>k.kind==='end');
+  const svF=[0,m.l1];const na=Math.max(2,Math.ceil(m.th/(Math.PI/180)));for(let i=1;i<na;i++)svF.push(m.l1+m.La*i/na);svF.push(m.l1+m.La,m.Lt);
+  const sv=[...new Set(svF.map(v=>+v.toFixed(6)))].sort((a,b)=>a-b),XY=(s,w)=>{const q=m.pt(s,w);return[q[0]+m.sh[0],q[1]+m.sh[1]]};
+  for(const[f,z]of[[F,D/2],[Bk,-D/2]]){
+   if(O)LAY.E.push({A:f,B:O,a:sv.map(s=>f.paramNet(...XY(s,-m.wd/2))),b:sv.map(s=>O.paramNet(O.bd.lOf(s),z))});
+   if(I)LAY.E.push({A:f,B:I,a:sv.map(s=>f.paramNet(...XY(s,m.wd/2))),b:sv.map(s=>I.paramNet(I.bd.lOf(s),z))});
+   if(E){const ws=[-m.wd/2,m.wd/2];LAY.E.push({A:f,B:E,a:ws.map(w=>f.paramNet(...XY(m.Lt,w))),b:ws.map(w=>E.paramNet(w,z))})}}
+  if(E){const zs=[-D/2,D/2];if(O)LAY.E.push({A:E,B:O,a:zs.map(z=>E.paramNet(-m.wd/2,z)),b:zs.map(z=>O.paramNet(O.bd.Lb,z))});if(I)LAY.E.push({A:E,B:I,a:zs.map(z=>E.paramNet(m.wd/2,z)),b:zs.map(z=>I.paramNet(I.bd.Lb,z))})}}
+ buildDirs();
+
+}
+function seamApply(ctx,p,k){const m=p.seam;if(m.dx!==undefined)ctx.translate(k*m.dx,0);else{ctx.translate(m.ax,m.ay);ctx.rotate(m.phi*k);ctx.translate(-m.ax,-m.ay)}}
+function seamPt(p,k,x,y){const m=p.seam;if(m.dx!==undefined)return[x+k*m.dx,y];const a=m.phi*k,c=Math.cos(a),s=Math.sin(a),dx=x-m.ax,dy=y-m.ay;return[m.ax+c*dx-s*dy,m.ay+s*dx+c*dy]}
+function polyPath(ctx,o){o.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath()}
+function piecePath(ctx,p){ctx.beginPath();polyPath(ctx,p.out);if(p.hole)polyPath(ctx,p.hole)}
+function pip(o,x,y){let c=false;for(let i=0,j=o.length-1;i<o.length;j=i++){const[xi,yi]=o[i],[xj,yj]=o[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+const inPiece=(p,x,y)=>pip(p.out,x,y)&&!(p.hole&&pip(p.hole,x,y));
+const pieceByKey=k=>LAY.P.find(p=>p.key===k);
+
+/* ================= edges between faces: stickers continue onto the neighbouring face ================= */
+const apT=(T,[x,y])=>[T[0]*x+T[2]*y+T[4],T[1]*x+T[3]*y+T[5]];
+function invT(T){const[a,b,c,d,e,f]=T,det=a*d-b*c;return[d/det,-b/det,-c/det,a/det,(c*f-d*e)/det,(b*e-a*f)/det]}
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1e-9,t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l,0,1);return Math.hypot(a[0]+dx*t-p[0],a[1]+dy*t-p[1])}
+// for every shared edge, per short segment: the rigid unfold that maps face H's flat coords onto neighbour P's flat coords
+function buildDirs(){
+ const DEPTH=25,map=new Map(),list=[];
+ const add=(H,P,h,p)=>{
+  const n=p.length,sn=[];for(let i=0;i<n-1;i++){const dx=p[i+1][0]-p[i][0],dy=p[i+1][1]-p[i][1],l=Math.hypot(dx,dy);sn.push(l<1e-6?null:[-dy/l,dx/l])}
+  let sg=null;for(let i=0;i<n-1&&sg===null;i++){if(!sn[i])continue;const mx=(p[i][0]+p[i+1][0])/2,my=(p[i][1]+p[i+1][1])/2;
+   if(inPiece(P,mx+sn[i][0]*.3,my+sn[i][1]*.3))sg=1;else if(inPiece(P,mx-sn[i][0]*.3,my-sn[i][1]*.3))sg=-1}
+  if(sg===null)return;
+  const vn=[];for(let i=0;i<n;i++){let a=sn[i-1]||sn[i],b=sn[i]||sn[i-1];if(!a&&!b){vn.push(null);continue}a=a||b;b=b||a;const v=[a[0]+b[0],a[1]+b[1]],l=Math.hypot(...v);vn.push(l<1e-6?[a[0]*sg,a[1]*sg]:[v[0]/l*sg,v[1]/l*sg])}
+  const segs=[];
+  for(let i=0;i<n-1;i++){if(!sn[i])continue;const hdx=h[i+1][0]-h[i][0],hdy=h[i+1][1]-h[i][1];if(Math.hypot(hdx,hdy)<1e-6)continue;
+   const th=Math.atan2(p[i+1][1]-p[i][1],p[i+1][0]-p[i][0])-Math.atan2(hdy,hdx),c=Math.cos(th),s=Math.sin(th);
+   const T=[c,s,-s,c,p[i][0]-(c*h[i][0]-s*h[i][1]),p[i][1]-(s*h[i][0]+c*h[i][1])],Ti=invT(T);
+   const n0=vn[i]||[sn[i][0]*sg,sn[i][1]*sg],n1=vn[i+1]||n0,e=.03;
+   // widen each strip a little along the edge so neighbouring strips overlap (curved edges would otherwise leave thin wedge gaps)
+   const L=Math.hypot(p[i+1][0]-p[i][0],p[i+1][1]-p[i][1]),t=[(p[i+1][0]-p[i][0])/L,(p[i+1][1]-p[i][1])/L],w0=Math.min(.02,L*.2),w1=Math.min(DEPTH*.05,L+.5);
+   const strip=[[p[i][0]-n0[0]*e-t[0]*w0,p[i][1]-n0[1]*e-t[1]*w0],[p[i+1][0]-n1[0]*e+t[0]*w0,p[i+1][1]-n1[1]*e+t[1]*w0],
+    [p[i+1][0]+n1[0]*DEPTH+t[0]*w1,p[i+1][1]+n1[1]*DEPTH+t[1]*w1],[p[i][0]+n0[0]*DEPTH-t[0]*w1,p[i][1]+n0[1]*DEPTH-t[1]*w1]];
+   segs.push({T,Ti,strip,stripH:strip.map(q=>apT(Ti,q)),h0:h[i],h1:h[i+1],nP:[sn[i][0]*sg,sn[i][1]*sg]})}
+  if(!segs.length)return;const d={H,P,segs};list.push(d);map.set(H.key+'>'+P.key,d)};
+ for(const e of LAY.E){add(e.A,e.B,e.a,e.b);add(e.B,e.A,e.b,e.a)}
+ LAY.D=map;LAY.DL=list;
+}
+const stRad=st=>Math.hypot(st.w,st.h)/2+.3;
+
+/* sticker params ⇄ flat position ⇄ 3D. Each piece kind defines paramNet/upNet/inv/w2p/p3 */
+const clampAB=(p,a,b)=>[p.periodic?mod1(a):a,p.clampB?clamp(b,p.clampB[0],p.clampB[1]):b];
+const netToParam=(p,X,Y)=>p.inv(X,Y);
+function place(st){const p=pieceByKey(st.on);if(!p)return null;const[a,b]=clampAB(p,st.a,st.b),[x,y]=p.paramNet(a,b),[ux,uy]=p.upNet(a,b);return{p,x,y,ang:Math.atan2(uy,ux)+Math.PI/2+st.rot*Math.PI/180}}
+const worldToParam=(p,v)=>p.w2p(v);
+const paramTo3D=(p,a,b)=>p.p3(...clampAB(p,a,b));
+
+/* ================= shapes ================= */
+// outline polygon in local cm (y down), corners rounded with radius r
+function outlinePts(sh,w,h,r){
+ if(!sh||sh.type==='ellipse'){const n=72,o=[];for(let i=0;i<n;i++){const a=i/n*TAU;o.push([Math.cos(a)*w/2,Math.sin(a)*h/2])}return o}
+ const P=sh.pts.map(([x,y])=>[x*w,y*h]),n=P.length;
+ if(!(r>0))return P;
+ const out=[];
+ for(let i=0;i<n;i++){
+  const a=P[i],pr=P[(i-1+n)%n],nx=P[(i+1)%n];
+  const l1=Math.hypot(pr[0]-a[0],pr[1]-a[1]),l2=Math.hypot(nx[0]-a[0],nx[1]-a[1]);if(l1<1e-6||l2<1e-6){out.push(a);continue}
+  const d1=[(pr[0]-a[0])/l1,(pr[1]-a[1])/l1],d2=[(nx[0]-a[0])/l2,(nx[1]-a[1])/l2];
+  const cosT=clamp(d1[0]*d2[0]+d1[1]*d2[1],-1,1),th=Math.acos(cosT);
+  if(th<1e-3||th>Math.PI-1e-3){out.push(a);continue}
+  let td=r/Math.tan(th/2);const lim=Math.min(l1,l2)*.5;if(td>lim)td=lim;const rr=td*Math.tan(th/2);
+  const t1=[a[0]+d1[0]*td,a[1]+d1[1]*td],t2=[a[0]+d2[0]*td,a[1]+d2[1]*td];
+  const bis=[d1[0]+d2[0],d1[1]+d2[1]],bl=Math.hypot(...bis),cd=rr/Math.sin(th/2),c=[a[0]+bis[0]/bl*cd,a[1]+bis[1]/bl*cd];
+  let a1=Math.atan2(t1[1]-c[1],t1[0]-c[0]),a2=Math.atan2(t2[1]-c[1],t2[0]-c[0]);let da=a2-a1;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;
+  const steps=Math.max(2,Math.ceil(Math.abs(da)/(Math.PI/16)));for(let k=0;k<=steps;k++){const aa=a1+da*k/steps;out.push([c[0]+Math.cos(aa)*rr,c[1]+Math.sin(aa)*rr])}
+ }
+ return out;
+}
+const shapeOf=st=>S.shapes[st.shape]||BUILTIN.rect;
+function ringsOf(sh,w,h,r){if(sh&&sh.type==='svg')return sh.rings.map(g=>g.map(([x,y])=>[x*w,y*h]));return[outlinePts(sh,w,h,r)]}
+const ruleOf=sh=>sh&&sh.type==='svg'&&sh.rule==='evenodd'?'evenodd':'nonzero';
+function ringsPath(ctx,R){ctx.beginPath();for(const o of R)polyPath(ctx,o)}
+function inRings(R,x,y,rule){let wn=0,cr=0;for(const o of R)for(let i=0,j=o.length-1;i<o.length;j=i++){const[xi,yi]=o[i],[xj,yj]=o[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi){cr++;wn+=yi>yj?1:-1}}return rule==='evenodd'?cr%2===1:wn!==0}
+function inShape(st,lx,ly){const sh=shapeOf(st);if(sh.type==='ellipse')return(lx/(st.w/2))**2+(ly/(st.h/2))**2<=1;if(sh.type==='svg')return inRings(ringsOf(sh,st.w,st.h),lx,ly,ruleOf(sh));return pip(outlinePts(sh,st.w,st.h,st.r),lx,ly)}
+
+/* ================= drawing the flat skin (used for texture, flat view, exports) ================= */
+let PL=new Map();
+function computePlacements(){PL=new Map();for(const st of S.st){const pl=place(st);if(pl)PL.set(st.id,pl)}}
+function drawSticker(ctx,st,pl,opt={}){
+ ctx.save();ctx.translate(pl.x,pl.y);ctx.rotate(pl.ang);
+ const sh=shapeOf(st);ringsPath(ctx,ringsOf(sh,st.w,st.h,st.r));
+ ctx.fillStyle=opt.solid||st.color;ctx.fill(ruleOf(sh));
+ if(opt.edges){ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=.15;ctx.stroke()}
+ if(opt.sel){ctx.lineJoin='round';ctx.strokeStyle='#111';ctx.lineWidth=1.1;ctx.stroke();ctx.strokeStyle='#ffe100';ctx.lineWidth=.55;ctx.stroke()}
+ ctx.restore();
+}
+function drawContent(ctx,opt={}){
+ for(const p of LAY.P){
+  if(opt.only&&p!==opt.only)continue;
+  ctx.save();piecePath(ctx,p);ctx.clip('evenodd');
+  for(const st of S.st){const pl=PL.get(st.id);if(!pl)continue;const o={edges:opt.edges,sel:opt.sel&&st.id===S.sel,solid:opt.solid},H=pl.p;
+   if(H===p){for(const k of p.seam?[0,-1,1]:[0]){ctx.save();if(k)seamApply(ctx,p,k);drawSticker(ctx,st,pl,o);ctx.restore()}continue}
+   const d=LAY.D.get(H.key+'>'+p.key);if(!d)continue;const r=stRad(st);
+   for(const k of H.seam?[0,-1,1]:[0]){const c=k?seamPt(H,k,pl.x,pl.y):[pl.x,pl.y];
+    for(const sg of d.segs){if(segDist(c,sg.h0,sg.h1)>r)continue;
+     ctx.save();ctx.beginPath();polyPath(ctx,sg.strip);ctx.clip();ctx.transform(...sg.T);if(k)seamApply(ctx,H,k);drawSticker(ctx,st,pl,o);ctx.restore()}}}
+  ctx.restore();
+ }
+}
+function hitTest(X,Y){
+ const P=LAY.P.find(p=>inPiece(p,X,Y));if(!P)return null;
+ for(let i=S.st.length-1;i>=0;i--){const st=S.st[i],pl=PL.get(st.id);if(!pl)continue;const H=pl.p,pts=[];
+  if(H===P){pts.push([X,Y]);if(P.seam)pts.push(seamPt(P,-1,X,Y),seamPt(P,1,X,Y))}
+  else{const d=LAY.D.get(H.key+'>'+P.key);if(!d)continue;for(const sg of d.segs)if(pip(sg.strip,X,Y)){const q=apT(sg.Ti,[X,Y]);pts.push(q);if(H.seam)pts.push(seamPt(H,-1,...q),seamPt(H,1,...q))}}
+  const c=Math.cos(-pl.ang),s=Math.sin(-pl.ang);
+  for(const[px,py]of pts){const dx=px-pl.x,dy=py-pl.y;if(inShape(st,dx*c-dy*s,dx*s+dy*c))return st}}
+ return null;
+}
+
+/* ================= undo ================= */
+const U={st:[],i:-1};
+const snap=()=>{syncObj();return JSON.stringify({kind:S.kind,objs:S.objs,gap:S.gap,shapes:S.shapes})};
+function commit(){const s=snap();if(U.st[U.i]===s)return;U.st=U.st.slice(0,U.i+1);U.st.push(s);if(U.st.length>120)U.st.shift();U.i=U.st.length-1;updUndo()}
+function restore(j){const o=JSON.parse(j),prev=JSON.stringify([S.kind,S.segs,S.bp,S.gap]);S.objs=o.objs;S.gap=o.gap;S.shapes=o.shapes;loadObj(o.kind);if(!sel())S.sel=null;if(JSON.stringify([S.kind,S.segs,S.bp,S.gap])!==prev){rebuildShape(true);camFit()}renderTiles();renderProps();dirty()}
+function updUndo(){$('#undo').disabled=U.i<=0;$('#redo').disabled=U.i>=U.st.length-1}
+const undo=()=>{if(U.i>0){U.i--;restore(U.st[U.i]);updUndo()}},redo=()=>{if(U.i<U.st.length-1){U.i++;restore(U.st[U.i]);updUndo()}};
+const sel=()=>S.st.find(s=>s.id===S.sel);
+
+/* ================= colours from CSS ================= */
+let COL={};const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+function readCols(){for(const v of['bg','ink','mute','line','pole','paper','grid']){probe.style.color=`var(--${v})`;COL[v]=getComputedStyle(probe).color}dirty()}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readCols);
+const themeObs=new MutationObserver(readCols);themeObs.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ================= stickers: create / edit ================= */
+function newSticker(shape,on,a,b,o={}){
+ const sh=S.shapes[shape]||BUILTIN.rect,base=12,asp=sh.aspect||1,w=asp>=1?base:base*asp,h=asp>=1?base/asp:base;
+ return{id:nid('s'),shape,on,a,b,rot:0,w:+w.toFixed(1),h:+h.toFixed(1),r:0,color:S.color,...o};
+}
+function addSticker(st){S.st.push(st);S.sel=st.id;commit();renderProps();dirty()}
+function act(a){
+ const s=sel();if(!s)return;const i=S.st.indexOf(s);
+ if(a==='del'){S.st.splice(i,1);S.sel=null}
+ else if(a==='dup'){const p=pieceByKey(s.on),c={...s,id:nid('s')};if(p&&p.periodic){c.a=mod1(s.a+4/p.circ)}else{c.a+=3;c.b+=3}S.st.splice(i+1,0,c);S.sel=c.id}
+ else if(a==='up'&&i<S.st.length-1){S.st.splice(i,1);S.st.splice(i+1,0,s)}
+ else if(a==='down'&&i>0){S.st.splice(i,1);S.st.splice(i-1,0,s)}
+ else if(a==='top'){S.st.splice(i,1);S.st.push(s)}
+ else if(a==='bottom'){S.st.splice(i,1);S.st.unshift(s)}
+ commit();renderProps();dirty();
+}
+let LOCK=true;
+function renderProps(){
+ const s=sel(),el=$('#props');
+ if(!s){el.innerHTML='<p class="empty">Nothing selected.</p>';return}
+ el.innerHTML=`
+ <div class="row two"><label class="f">Shape<select data-f="shape">${Object.entries(S.shapes).map(([k,v])=>`<option value="${esc(k)}">${esc(v.name)}</option>`).join('')}</select></label><label class="f">Colour<input type="color" data-f="color"></label></div>
+ <div class="row"><label class="f">Width cm<input type="number" step=".5" min=".5" data-f="w"></label><label class="f">Height cm<input type="number" step=".5" min=".5" data-f="h"></label><label class="f">Corner cm<input type="number" step=".2" min="0" data-f="r"></label></div>
+ <label class="c"><input type="checkbox" id="lock"> Lock ratio</label>
+ <div class="btns"><button data-ratio="1">1:1</button><button data-ratio="1.5">3:2</button><button data-ratio="2">2:1</button><button data-ratio="3">3:1</button><button data-ratio="swap" title="Swap width / height">⇄</button></div>
+ <div class="row two"><label class="f">Rotate °<input type="range" min="-180" max="180" step="1" data-f="rot"></label><label class="f">&nbsp;<input type="number" step="5" data-f="rot"></label></div>
+ <div class="btns"><button data-a="dup">Duplicate</button><button data-a="del">Delete</button></div>
+ <div class="btns"><button data-a="bottom" title="Send to back">⤓</button><button data-a="down">Back</button><button data-a="up">Forward</button><button data-a="top" title="Bring to front">⤒</button></div>`;
+ $('#lock').checked=LOCK;$('#lock').onchange=e=>LOCK=e.target.checked;
+ propsLive();
+ el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
+ el.querySelectorAll('[data-ratio]').forEach(b=>b.onclick=()=>{const s=sel();if(!s)return;const v=b.dataset.ratio;
+  if(v==='swap'){[s.w,s.h]=[s.h,s.w]}else{const area=s.w*s.h,r=+v,landscape=s.w>=s.h;const long=Math.sqrt(area*r),short=long/r;s.w=+(landscape?long:short).toFixed(1);s.h=+(landscape?short:long).toFixed(1)}
+  commit();propsLive();dirty()});
+ el.querySelectorAll('[data-f]').forEach(i=>{
+  const f=i.dataset.f;
+  i.oninput=()=>{const s=sel();if(!s)return;let v=(i.type==='number'||i.type==='range')?parseFloat(i.value):i.value;
+   if(typeof v==='number'&&!isFinite(v))return;
+   if((f==='w'||f==='h')&&v<.3)return;if(f==='r'&&v<0)return;
+   if(LOCK&&f==='w'){s.h=+(s.h*v/s.w).toFixed(2)}if(LOCK&&f==='h'){s.w=+(s.w*v/s.h).toFixed(2)}
+   s[f]=v;if(f==='color'){S.color=v;$('#curColor').value=v;renderSwatches();if(S.mono)S.st.forEach(st=>st.color=v)}
+   propsLive(i);dirty()};
+  i.onchange=()=>commit();
+ });
+}
+function propsLive(skip){const s=sel();if(!s)return;$('#props').querySelectorAll('[data-f]').forEach(i=>{if(i===skip||i===document.activeElement&&i.type!=='range')return;const f=i.dataset.f;let v=s[f];
+ if(f==='rot')v=Math.round(((v%360)+540)%360-180);else if(typeof v==='number')v=Math.round(v*100)/100;i.value=v})}
+
+/* palette tiles, swatches */
+function shapeSVG(sh){const w=sh.aspect>=1?1:sh.aspect,h=sh.aspect>=1?1/sh.aspect:1,R=ringsOf(sh,w,h,0);return`<svg viewBox="-.55 -.55 1.1 1.1"><path fill-rule="${ruleOf(sh)}" d="${R.map(o=>'M'+o.map(p=>p[0].toFixed(3)+' '+p[1].toFixed(3)).join('L')+'Z').join('')}" fill="${esc(S.color)}" stroke="rgba(0,0,0,.25)" stroke-width=".02"/></svg>`}
+function renderTiles(){
+ $('#tiles').innerHTML=Object.entries(S.shapes).map(([k,sh])=>`<div class="tile" draggable="true" data-shape="${esc(k)}" title="${esc(sh.name)} — drag onto the pole, or click">${shapeSVG(sh)}${sh.builtin?'':`<button class="ed" data-edit="${esc(k)}" title="Edit shape">✎</button>`}</div>`).join('')+`<button class="tile add" id="newShape" title="New shape">＋</button>`;
+ $('#tiles').querySelectorAll('.tile[data-shape]').forEach(t=>{
+  t.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain','shape:'+t.dataset.shape);e.dataTransfer.effectAllowed='copy'});
+  t.addEventListener('click',e=>{if(e.target.closest('[data-edit]'))return;addAtCenter(t.dataset.shape)});
+ });
+ $('#tiles').querySelectorAll('[data-edit]').forEach(b=>b.onclick=e=>{e.stopPropagation();openShape(b.dataset.edit)});
+ $('#newShape').onclick=()=>openShape(null);
+}
+function renderSwatches(){$('#swatches').innerHTML=PALETTE.map(c=>`<button style="background:${c}" data-c="${c}" class="${c.toLowerCase()===S.color.toLowerCase()?'cur':''}" title="${c}"></button>`).join('');
+ $('#swatches').querySelectorAll('button').forEach(b=>b.onclick=()=>setColor(b.dataset.c,true))}
+function setColor(c,apply){S.color=c;$('#curColor').value=c;renderSwatches();renderTiles();
+ if(S.mono){S.st.forEach(st=>st.color=c);commit();propsLive();dirty();return}
+ const s=sel();if(apply&&s){s.color=c;commit();propsLive();dirty()}}
+$('#mono').onchange=e=>{S.mono=e.target.checked;if(S.mono){S.st.forEach(st=>st.color=S.color);commit();dirty();toast('All stickers are now one colour')}};
+$('#curColor').oninput=e=>setColor(e.target.value,true);
+$('#edges').onchange=e=>{S.edges=e.target.checked;dirty()};
+$('#clearAll').onclick=()=>{S.st=[];S.sel=null;commit();renderProps();dirty()};
+$('#undo').onclick=undo;$('#redo').onclick=redo;
+
+/* ================= SVG → shape ================= */
+// only geometry is copied out of the file (no scripts, styles, images or links), then sampled into outlines
+const GEO=['path','rect','circle','ellipse','polygon','polyline'],SKIP=['defs','clippath','mask','symbol','pattern','marker','lineargradient','radialgradient','filter','foreignobject','style','script','metadata','title','desc'];
+const KEEP={path:['d'],rect:['x','y','width','height','rx','ry'],circle:['cx','cy','r'],ellipse:['cx','cy','rx','ry'],polygon:['points'],polyline:['points']};
+function svgToShape(text,name){
+ const doc=new DOMParser().parseFromString(text,'image/svg+xml');if(doc.querySelector('parsererror')||!doc.documentElement||doc.documentElement.localName!=='svg')throw new Error('not an SVG');
+ const NS='http://www.w3.org/2000/svg',host=document.createElementNS(NS,'svg');host.setAttribute('style','position:fixed;left:-99999px;top:0;width:10px;height:10px;visibility:hidden');
+ let evenodd=false,count=0;
+ const els=[...doc.querySelectorAll('*')].filter(e=>GEO.includes(e.localName));
+ for(const e of els){
+  const chain=[];let skip=false;for(let a=e;a&&a!==doc;a=a.parentNode){if(a.localName&&SKIP.includes(a.localName.toLowerCase()))skip=true;if(a.getAttribute){const t=a.getAttribute('transform');if(t)chain.unshift(t);const fr=a.getAttribute('fill-rule')||(/fill-rule\s*:\s*evenodd/i.test(a.getAttribute('style')||'')?'evenodd':'');if(fr==='evenodd')evenodd=true}}
+  if(skip)continue;
+  const n=document.createElementNS(NS,e.localName);for(const k of KEEP[e.localName]){const v=e.getAttribute(k);if(v!=null)n.setAttribute(k,v)}
+  if(chain.length)n.setAttribute('transform',chain.join(' '));host.append(n);count++;
+ }
+ if(!count)throw new Error('no shapes in this SVG');
+ document.body.append(host);
+ const rings=[];
+ try{
+  for(const el of host.children){let L=0;try{L=el.getTotalLength()}catch(err){}if(!(L>0))continue;
+   const m=el.getCTM()||new DOMMatrix(),N=Math.min(4000,Math.max(240,Math.round(L*2))),step=L/N;let cur=[],prev=null;
+   const flush=()=>{if(cur.length>2)rings.push(cur);cur=[]};
+   for(let i=0;i<=N;i++){const q=el.getPointAtLength(Math.min(L,i*step)),p=new DOMPoint(q.x,q.y).matrixTransform(m),pt=[p.x,p.y];
+    if(prev&&Math.hypot(pt[0]-prev[0],pt[1]-prev[1])>step*4*Math.max(1,Math.hypot(m.a,m.b)))flush();cur.push(pt);prev=pt}
+   flush();
+  }
+ }finally{host.remove()}
+ if(!rings.length)throw new Error('no closed outlines found');
+ let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const r of rings)for(const[x,y]of r){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}
+ const bw=Math.max(1e-6,b-a),bh=Math.max(1e-6,d-c),diag=Math.hypot(bw,bh),cx=(a+b)/2,cy=(c+d)/2;
+ const out=rings.map(r=>simplifyRing(r,diag*.0012)).filter(r=>r.length>2&&Math.abs(ringArea(r))>diag*diag*2e-5)
+  .map(r=>r.map(([x,y])=>[+((x-cx)/bw).toFixed(4),+((y-cy)/bh).toFixed(4)]));
+ if(!out.length)throw new Error('outlines too small');
+ return{name:String(name||'SVG').replace(/\.svg$/i,'').slice(0,24),type:'svg',rings:out,rule:evenodd?'evenodd':'nonzero',aspect:+(bw/bh).toFixed(3)};
+}
+async function importSVGFiles(files,place){
+ let last=null;
+ for(const f of files){if(!/\.svg$/i.test(f.name)&&f.type!=='image/svg+xml')continue;
+  try{const sh=svgToShape(await f.text(),f.name),id=nid('sh');S.shapes[id]=sh;last=id;toast(`“${sh.name}” added — ${sh.rings.length} outline${sh.rings.length>1?'s':''}`)}
+  catch(err){toast(`${f.name}: ${err.message||'could not read'}`)}}
+ if(!last)return null;renderTiles();renderProps();commit();if(place)place(last);return last;
+}
+$('#svgIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const id=await importSVGFiles(fs);if(id)addAtCenter(id)};
+
+/* ================= shape editor ================= */
+const SE={id:null,pts:[],drag:-1};const scv=$('#shapeCv'),sx=scv.getContext('2d');
+const toC=([x,y])=>[(x*.8+.5)*scv.width,(y*.8+.5)*scv.height],fromC=(X,Y)=>[(X/scv.width-.5)/.8,(Y/scv.height-.5)/.8];
+function openShape(id){
+ SE.id=id;const sh=id?S.shapes[id]:null;SE.svg=sh&&sh.type==='svg'?sh:null;
+ if(SE.svg){const a=sh.aspect||1;SE.pts=[]}
+ else if(sh&&sh.type==='poly'){const a=sh.aspect||1;SE.pts=sh.pts.map(([x,y])=>a>=1?[x,y/a]:[x*a,y])}else SE.pts=regular(6,1);
+ $('#shName').value=sh?sh.name:'Shape '+(Object.keys(S.shapes).length-2);$('#shapeTitle').textContent=id?'Edit shape':'New shape';
+ $('#shDel').hidden=!id;$('#shapeModal').hidden=false;drawSE();
+}
+function regular(n,inner){const o=[];const N=inner<1?n*2:n;for(let i=0;i<N;i++){const a=i/N*TAU-Math.PI/2,r=(inner<1&&i%2)?inner*.5:.5;o.push([Math.cos(a)*r,Math.sin(a)*r])}return o}
+function drawSE(){
+ const W=scv.width;sx.clearRect(0,0,W,W);sx.strokeStyle=COL.grid||'#e6e6e0';sx.lineWidth=1;
+ for(let i=0;i<=20;i++){const v=i/20*W;sx.beginPath();sx.moveTo(v,0);sx.lineTo(v,W);sx.moveTo(0,v);sx.lineTo(W,v);sx.stroke()}
+ sx.strokeStyle=COL.line||'#bbb';sx.strokeRect(...toC([-.5,-.5]),.8*W,.8*W);
+ if(SE.svg){const a=SE.svg.aspect||1,w=a>=1?1:a,h=a>=1?1/a:1;ringsPath(sx,ringsOf(SE.svg,w,h).map(o=>o.map(toC)));sx.fillStyle=S.color;sx.fill(ruleOf(SE.svg));sx.strokeStyle='#111';sx.lineWidth=2;sx.stroke();return}
+ sx.beginPath();polyPath(sx,SE.pts.map(toC));sx.fillStyle=S.color;sx.fill();sx.strokeStyle='#111';sx.lineWidth=2;sx.stroke();
+ for(const p of SE.pts){const[X,Y]=toC(p);sx.beginPath();sx.arc(X,Y,9,0,TAU);sx.fillStyle='#ffe100';sx.fill();sx.stroke()}
+}
+function sePt(e){const r=scv.getBoundingClientRect();return[(e.clientX-r.left)*scv.width/r.width,(e.clientY-r.top)*scv.height/r.height]}
+scv.addEventListener('pointerdown',e=>{if(SE.svg)return;scv.setPointerCapture(e.pointerId);const[X,Y]=sePt(e),k=scv.width/scv.getBoundingClientRect().width;
+ let i=SE.pts.findIndex(p=>{const q=toC(p);return Math.hypot(q[0]-X,q[1]-Y)<14*k});
+ if(i<0){let best=-1,bd=1e9;SE.pts.forEach((p,j)=>{const a=toC(p),b=toC(SE.pts[(j+1)%SE.pts.length]),dx=b[0]-a[0],dy=b[1]-a[1],t=clamp(((X-a[0])*dx+(Y-a[1])*dy)/(dx*dx+dy*dy||1),0,1),d=Math.hypot(a[0]+dx*t-X,a[1]+dy*t-Y);if(d<bd){bd=d;best=j}});
+  SE.pts.splice(best+1,0,fromC(X,Y));i=best+1}
+ SE.drag=i;drawSE()});
+scv.addEventListener('pointermove',e=>{if(SE.drag<0)return;const[X,Y]=sePt(e);const p=fromC(X,Y);SE.pts[SE.drag]=[clamp(p[0],-.62,.62),clamp(p[1],-.62,.62)];drawSE()});
+scv.addEventListener('pointerup',()=>SE.drag=-1);
+scv.addEventListener('dblclick',e=>{const[X,Y]=sePt(e);const i=SE.pts.findIndex(p=>{const q=toC(p);return Math.hypot(q[0]-X,q[1]-Y)<16});if(i>=0&&SE.pts.length>3){SE.pts.splice(i,1);drawSE()}});
+$('#shPoly').onclick=()=>{SE.svg=null;SE.pts=regular(clamp(+$('#shN').value|0,3,40),1);drawSE()};
+$('#shStar').onclick=()=>{SE.svg=null;SE.pts=regular(clamp(+$('#shN').value|0,3,40),clamp(+$('#shIn').value,5,95)/100);drawSE()};
+$('#shBlob').onclick=()=>{SE.svg=null;const n=9,o=[];for(let i=0;i<n;i++){const a=i/n*TAU,r=.32+Math.random()*.18;o.push([Math.cos(a)*r,Math.sin(a)*r])}SE.pts=chaikin(chaikin(o));drawSE()};
+$('#shSmooth').onclick=()=>{if(SE.svg)return;if(SE.pts.length<120){SE.pts=chaikin(SE.pts);drawSE()}};
+$('#shFlipX').onclick=()=>{if(SE.svg){SE.svg={...SE.svg,rings:SE.svg.rings.map(r=>r.map(([x,y])=>[-x,y]))};S.shapes[SE.id]=SE.svg;drawSE();renderTiles();dirty();return}SE.pts=SE.pts.map(([x,y])=>[-x,y]).reverse();drawSE()};
+$('#shFlipY').onclick=()=>{if(SE.svg){SE.svg={...SE.svg,rings:SE.svg.rings.map(r=>r.map(([x,y])=>[x,-y]))};S.shapes[SE.id]=SE.svg;drawSE();renderTiles();dirty();return}SE.pts=SE.pts.map(([x,y])=>[x,-y]).reverse();drawSE()};
+function chaikin(P){const o=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];o.push([.75*a[0]+.25*b[0],.75*a[1]+.25*b[1]],[.25*a[0]+.75*b[0],.25*a[1]+.75*b[1]])}return o}
+$('#shSvg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const sh=svgToShape(await f.text(),f.name);SE.svg=sh;if(!SE.id){SE.id=nid('sh')}S.shapes[SE.id]=sh;$('#shName').value=sh.name;$('#shDel').hidden=false;drawSE();renderTiles();commit()}catch(err){toast(f.name+': '+(err.message||'could not read'))}};
+$('#shCancel').onclick=()=>{$('#shapeModal').hidden=true};
+$('#shapeModal').addEventListener('pointerdown',e=>{if(e.target.id==='shapeModal')$('#shapeModal').hidden=true});
+$('#shSave').onclick=()=>{
+ if(SE.svg){S.shapes[SE.id].name=($('#shName').value||'SVG').slice(0,24);$('#shapeModal').hidden=true;renderTiles();renderProps();commit();return}
+ const P=SE.pts;if(P.length<3)return;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const[x,y]of P){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}
+ const bw=Math.max(1e-3,b-a),bh=Math.max(1e-3,d-c),cx=(a+b)/2,cy=(c+d)/2;
+ const sh={name:($('#shName').value||'Shape').slice(0,24),type:'poly',pts:P.map(([x,y])=>[+((x-cx)/bw).toFixed(4),+((y-cy)/bh).toFixed(4)]),aspect:+(bw/bh).toFixed(3)};
+ const id=SE.id||nid('sh');S.shapes[id]=sh;$('#shapeModal').hidden=true;renderTiles();renderProps();commit();dirty();toast(SE.id?'Shape updated':'Shape added — drag it onto the pole');
+};
+$('#shDel').onclick=()=>{if(!SE.id)return;delete S.shapes[SE.id];S.st.forEach(s=>{if(s.shape===SE.id)s.shape='rect'});$('#shapeModal').hidden=true;renderTiles();renderProps();commit();dirty()};
+
+/* ================= flat pattern view ================= */
+const nc=$('#net'),nx=nc.getContext('2d'),V={s:3,ox:0,oy:0};
+const toScr=(x,y)=>[V.ox+x*V.s,V.oy+y*V.s],toNet=(x,y)=>[(x-V.ox)/V.s,(y-V.oy)/V.s];
+function fit(){const r=nc.getBoundingClientRect();if(!r.width||!LAY)return;V.s=Math.min((r.width-30)/LAY.W,(r.height-76)/LAY.H);V.ox=(r.width-LAY.W*V.s)/2;V.oy=56+(r.height-76-LAY.H*V.s)/2;netDirty=true}
+function drawNet(){
+ const r=nc.getBoundingClientRect(),dpr=devicePixelRatio||1;if(!r.width)return;
+ if(nc.width!==Math.round(r.width*dpr)||nc.height!==Math.round(r.height*dpr)){nc.width=Math.round(r.width*dpr);nc.height=Math.round(r.height*dpr)}
+ nx.setTransform(dpr,0,0,dpr,0,0);nx.fillStyle=COL.bg;nx.fillRect(0,0,r.width,r.height);
+ nx.save();nx.translate(V.ox,V.oy);nx.scale(V.s,V.s);
+ nx.fillStyle=COL.paper;nx.fillRect(0,0,LAY.W,LAY.H);
+ nx.strokeStyle=COL.grid;nx.lineWidth=1/V.s;nx.beginPath();
+ for(let x=0;x<=LAY.W;x+=10){nx.moveTo(x,0);nx.lineTo(x,LAY.H)}for(let y=0;y<=LAY.H;y+=10){nx.moveTo(0,y);nx.lineTo(LAY.W,y)}nx.stroke();
+ nx.fillStyle=COL.pole;for(const p of LAY.P){piecePath(nx,p);nx.fill('evenodd')}
+ drawContent(nx,{edges:true,sel:true});
+ nx.strokeStyle=COL.ink;nx.lineWidth=1.2/V.s;for(const p of LAY.P){piecePath(nx,p);nx.stroke()}
+ nx.setLineDash([6/V.s,4/V.s]);nx.lineWidth=1/V.s;nx.beginPath();
+ for(const p of LAY.P)for(const[a,b]of p.foldSegs){nx.moveTo(...a);nx.lineTo(...b)}
+ nx.stroke();nx.setLineDash([]);nx.restore();
+ nx.fillStyle=COL.mute;nx.font='500 12px Archivo, sans-serif';nx.textBaseline='bottom';
+ for(const p of LAY.P){const q=toScr(p.bb[0],p.bb[1]);nx.fillText(p.label,q[0],q[1]-4)}
+}
+let ndrag=null;
+nc.addEventListener('pointerdown',e=>{nc.setPointerCapture(e.pointerId);const p=[e.offsetX,e.offsetY],n=toNet(...p),hit=hitTest(...n);
+ if(hit){if(S.sel!==hit.id){S.sel=hit.id;renderProps()}const pl=PL.get(hit.id),own=inPiece(pl.p,...n);ndrag={m:'move',st:hit,dx:own?pl.x-n[0]:0,dy:own?pl.y-n[1]:0}}
+ else{if(S.sel){S.sel=null;renderProps()}ndrag={m:'pan',p0:p,o:{ox:V.ox,oy:V.oy}}}dirty()});
+nc.addEventListener('pointermove',e=>{const p=[e.offsetX,e.offsetY];
+ if(!ndrag){nc.style.cursor=hitTest(...toNet(...p))?'move':'default';return}
+ if(ndrag.m==='pan'){V.touched=1;V.ox=ndrag.o.ox+p[0]-ndrag.p0[0];V.oy=ndrag.o.oy+p[1]-ndrag.p0[1];netDirty=true;return}
+ const n=toNet(...p),X=n[0]+ndrag.dx,Y=n[1]+ndrag.dy,st=ndrag.st;
+ const p2=LAY.P.find(q=>inPiece(q,X,Y))||pieceByKey(st.on);if(!p2)return;
+ const[a,b]=netToParam(p2,X,Y);st.on=p2.key;[st.a,st.b]=clampAB(p2,a,b);dirty()});
+const nEnd=()=>{if(ndrag&&ndrag.m==='move')commit();ndrag=null};
+nc.addEventListener('pointerup',nEnd);nc.addEventListener('pointercancel',nEnd);
+nc.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)))},{passive:false});
+function zoomAt(x,y,f){V.touched=1;const ns=Math.min(60,Math.max(.2,V.s*f));f=ns/V.s;V.ox=x-(x-V.ox)*f;V.oy=y-(y-V.oy)*f;V.s=ns;netDirty=true}
+$('#fit').onclick=()=>{V.touched=0;fit()};
+$('#zin').onclick=()=>{const r=nc.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1.3)};
+$('#zout').onclick=()=>{const r=nc.getBoundingClientRect();zoomAt(r.width/2,r.height/2,1/1.3)};
+const ro=new ResizeObserver(()=>{if(!V.touched&&LAY)fit();netDirty=true});ro.observe(nc);
+$('#flatBtn').onclick=()=>{const app=$('#app');app.classList.toggle('noflat');$('#flatBtn').classList.toggle('on',!app.classList.contains('noflat'));setTimeout(()=>{V.touched=0;fit()},30)};
+
+/* keyboard */
+let kT;
+document.addEventListener('keydown',e=>{
+ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||!$('#shapeModal').hidden)return;
+ const m=e.metaKey||e.ctrlKey,s=sel();
+ if(m&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+ if(m&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
+ if(!s)return;
+ if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();act('del')}
+ else if(m&&e.key.toLowerCase()==='d'){e.preventDefault();act('dup')}
+ else if(e.key===']'||e.key==='['){s.rot+=(e.key===']'?15:-15)*(e.shiftKey?1/3:1);propsLive();dirty();clearTimeout(kT);kT=setTimeout(commit,300)}
+ else if(e.key==='='||e.key==='+'||e.key==='-'){const f=e.key==='-'?1/1.1:1.1;s.w=+(s.w*f).toFixed(2);s.h=+(s.h*f).toFixed(2);propsLive();dirty();clearTimeout(kT);kT=setTimeout(commit,300)}
+ else if(e.key==='Escape'){S.sel=null;renderProps();dirty()}
+});
+
+/* ================= segment editor ================= */
+function renderSegs(){
+ const el=$('#segs'),n=S.segs.length;
+ el.innerHTML=S.segs.map((g,i)=>`<div class="seg" data-i="${i}">
+  <div class="top"><input type="text" data-g="name" value="${esc(g.name)}" aria-label="Segment name"><button data-m="-1" ${i===0?'disabled':''} title="Move down">↓</button><button data-m="1" ${i===n-1?'disabled':''} title="Move up">↑</button><button data-m="x" ${n<2?'disabled':''} title="Delete">✕</button></div>
+  <div class="row"><label class="f">Shape<select data-g="type"><option value="round" ${g.type!=='poly'?'selected':''}>Round</option><option value="poly" ${g.type==='poly'?'selected':''}>Polygon</option></select></label>
+  <label class="f" ${g.type==='poly'?'':'hidden'}>Sides<input type="number" min="3" max="24" step="1" data-g="n" value="${g.n||4}"></label>
+  <label class="f">Height cm<input type="number" min="1" step="1" data-g="h" value="${g.h}"></label></div>
+  <div class="row two"><label class="f">Bottom ${g.type==='poly'?'side':'⌀'} cm<input type="number" min="1" step=".5" data-g="wb" value="${g.wb}"></label><label class="f">Top ${g.type==='poly'?'side':'⌀'} cm<input type="number" min="1" step=".5" data-g="wt" value="${g.wt}"></label></div></div>`).reverse().join('');
+ $('#gap').value=S.gap;
+}
+$('#segs').addEventListener('input',e=>{const t=e.target,i=+t.closest('.seg').dataset.i,f=t.dataset.g;if(!f)return;let v=t.value;
+ if(f!=='name'&&f!=='type'){v=parseFloat(v);if(!isFinite(v)||v<(f==='n'?3:.5))return}
+ S.segs[i][f]=v;if(f==='type'){rebuildShape(true);commit();return}rebuildShape(false)});
+$('#segs').addEventListener('change',()=>{renderSegs();commit()});
+$('#segs').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b)return;const i=+b.closest('.seg').dataset.i,m=b.dataset.m;
+ if(m==='x'){const id=S.segs[i].id;S.segs.splice(i,1);S.st=S.st.filter(s=>!s.on.startsWith(id+':'))}else{const j=i+ +m;[S.segs[i],S.segs[j]]=[S.segs[j],S.segs[i]]}rebuildShape(true);commit()});
+$('#addSeg').onclick=()=>{const t=S.segs[S.segs.length-1];S.segs.push({id:nid('g'),name:'Segment '+(S.segs.length+1),type:'round',n:4,wb:t?t.wt:20,wt:t?t.wt:20,h:40});rebuildShape(true);commit()};
+$('#gap').oninput=e=>{const v=parseFloat(e.target.value);if(isFinite(v)&&v>=0){S.gap=v;rebuildShape()}};$('#gap').onchange=commit;
+const PRESETS={pole:{p1:'Square base',p2:'Octagon collar',p3:'Plain'},bent:{photo:'Photo hook',hook:'Hook',arch:'Arch'},basket:{basket:'Litter basket',straight:'Straight bin'}};
+const PRE_B={basket:[{name:'Body',type:'round',n:4,wb:48,wt:56,h:80},{name:'Rim',type:'round',n:4,wb:60,wt:60,h:12}],
+ straight:[{name:'Body',type:'round',n:4,wb:54,wt:54,h:84},{name:'Rim',type:'round',n:4,wb:58,wt:58,h:10}]};
+const BF=[['wd','Width cm',2],['dp','Depth cm',2],['l1','Leg 1 cm',0],['ri','Inner radius cm',0],['ang','Bend °',0],['l2','Leg 2 cm',0]];
+function renderKindUI(){
+ document.querySelectorAll('#kinds button').forEach(b=>b.classList.toggle('on',b.dataset.k===S.kind));
+ $('#presets').innerHTML=Object.entries(PRESETS[S.kind]).map(([k,v])=>`<button data-p="${k}">${v}</button>`).join('');
+ $('#presets').querySelectorAll('button').forEach(b=>b.onclick=()=>applyPreset(b.dataset.p));
+ $('#segWrap').hidden=S.kind==='bent';$('#bentWrap').hidden=S.kind!=='bent';
+ if(S.kind==='bent')renderBent();else renderSegs();
+ $('#gap').value=S.gap;
+}
+function renderBent(){
+ $('#bentWrap').innerHTML=`<div class="row">${BF.map(([k,l])=>`<label class="f">${l}<input type="number" step="1" data-b="${k}" value="${+S.bp[k]}"></label>`).join('')}</div>`;
+ $('#bentWrap').querySelectorAll('[data-b]').forEach(i=>{const k=i.dataset.b,lo=BF.find(q=>q[0]===k)[2];
+  i.oninput=()=>{const v=parseFloat(i.value);if(!isFinite(v)||v<lo)return;S.bp[k]=k==='ang'?Math.min(v,270):v;rebuildShape(false)};i.onchange=()=>{commit();camFit()}});
+}
+// stickers traced from the street photo of the hook box: [centre x, centre y, w, h (photo px), rotation °, colour, shape]
+const PHOTO_HOOK=[[395,72,130,50,-3,'#f7f5ef','rect'],[355,145,170,100,-3,'#e8336b','rect'],[497,145,110,140,-6,'#d8c7a0','rect'],[612,70,85,70,0,'#9fd9a6','circle'],
+ [740,138,80,55,4,'#151515','rect'],[645,235,160,155,-3,'#e8402e','rect'],[802,215,135,115,-15,'#dfe9f2','rect'],[880,275,45,45,0,'#f7f5ef','rect'],
+ [282,200,100,28,-5,'#3a9d5c','rect'],[195,255,180,95,-21,'#151515','rect'],[352,290,170,150,-3,'#f7f5ef','rect'],[498,275,110,100,0,'#f2d33b','rect'],
+ [502,292,120,48,-2,'#f7f5ef','rect'],[540,365,120,85,-3,'#cfd2d4','rect'],[805,350,230,110,-10,'#151515','rect'],[100,310,80,60,-15,'#e8402e','rect'],
+ [172,390,150,95,-15,'#f7f5ef','rect'],[170,380,80,70,0,'#e2532c','circle'],[290,410,75,75,-10,'#2bb3c9','rect'],[388,438,165,165,-8,'#f7f5ef','rect'],
+ [260,502,80,95,-10,'#f7f5ef','rect'],[205,535,165,45,40,'#f6d33c','rect'],[330,545,55,90,-8,'#f7f5ef','rect'],[422,545,65,50,-5,'#f6d33c','rect'],
+ [540,465,80,70,0,'#a9cbe8','rect'],[632,490,95,40,0,'#f7f5ef','rect'],[552,537,85,80,0,'#151515','circle'],[715,470,70,60,0,'#c9b3e3','circle'],
+ [630,575,60,70,0,'#e8402e','rect'],[755,578,150,85,0,'#f7f5ef','rect'],[932,465,75,110,0,'#d6e04a','rect'],[920,610,140,160,-15,'#f7f5ef','rect'],
+ [637,690,155,160,-3,'#f7f5ef','rect'],[820,697,150,145,-2,'#151515','rect'],[620,685,40,90,0,'#f7f5ef','rect'],[935,737,65,65,0,'#e8402e','circle'],
+ [610,802,160,75,-2,'#151515','rect'],[745,790,110,40,0,'#b9d3e6','rect'],[745,850,110,70,0,'#f7f5ef','rect'],[887,832,155,95,-3,'#f7f5ef','rect'],
+ [597,892,185,105,0,'#f7f5ef','rect'],[780,927,150,75,2,'#f7f5ef','rect'],[910,947,110,75,0,'#151515','rect'],[620,1032,180,165,0,'#f7f5ef','rect'],
+ [847,1050,145,100,0,'#f7f5ef','rect'],[865,1132,140,75,0,'#b6dcef','rect'],[730,1150,190,50,63,'#c8d93b','rect'],[635,1305,210,30,0,'#f7f5ef','rect'],
+ [645,1220,230,140,2,'#f1e6c2','rect'],[815,1257,90,85,0,'#b6dcef','circle'],[900,1247,100,175,2,'#f6cf2f','rect'],[655,1365,220,60,-4,'#f7f5ef','rect'],
+ [852,1378,135,85,0,'#f7f5ef','rect']];
+function photoStickers(){
+ const ms=bentModel(BENT_SRC),m=bentModel(S.bp),k0=35/475,ks=m.wd/ms.wd;
+ return PHOTO_HOOK.map(([cx,cy,w,h,r,c,sh])=>{
+  const P=[(cx-737.5)*k0,(1440-cy)*k0],s=ms.proj(...P),q=ms.at(s),wl=(P[0]-q.c[0])*q.n[0]+(P[1]-q.c[1])*q.n[1];
+  let s2,dr=0;
+  if(s<=ms.l1)s2=s*m.l1/ms.l1;
+  else if(s<=ms.l1+ms.La){const f=(s-ms.l1)/ms.rc,f2=ms.th>0?f*m.th/ms.th:0;s2=m.l1+m.rc*f2;dr=f2-f}
+  else{const dd=s-ms.l1-ms.La;s2=m.l1+m.La+(ms.l2>0?dd*m.l2/ms.l2:dd);dr=m.th-ms.th}
+  const p2=m.pt(s2,wl*ks);
+  return newSticker(sh,'bent:front',p2[0]+m.sh[0],p2[1]+m.sh[1],{w:+(w*k0*ks).toFixed(1),h:+(h*k0*ks).toFixed(1),rot:r-dr*180/Math.PI,color:c})})}
+function applyPreset(k){
+ if(S.kind==='bent'){S.bp={...BENT_PRE[k]};if(k==='photo'){S.st=photoStickers();S.sel=null;renderProps()}}
+ else{const old=S.segs.map(g=>g.id),nu=mkSegs(S.kind==='pole'?PRE[k]:PRE_B[k]);
+  S.st.forEach(s=>{const[id,kind]=s.on.split(':'),i=old.indexOf(id);if(i>=0)s.on=nu[Math.min(i,nu.length-1)].id+':'+kind});S.segs=nu}
+ rebuildShape(true);V.touched=0;fit();camFit();commit();
+}
+function syncObj(){S.objs[S.kind]={segs:S.segs,bp:S.bp,st:S.st}}
+function loadObj(k){S.kind=k;const o=S.objs[k];S.segs=o.segs;S.bp=o.bp;S.st=o.st}
+function switchKind(k){if(k===S.kind||!S.objs[k])return;syncObj();loadObj(k);S.sel=null;rebuildShape(true);renderProps();V.touched=0;fit();camFit();commit()}
+document.querySelectorAll('#kinds button').forEach(b=>b.onclick=()=>switchKind(b.dataset.k));
+function rebuildShape(ui){layout();if(ui)renderKindUI();$('#showPoleLbl').textContent=S.kind==='pole'?'Pole':S.kind==='bent'?'Box':'Basket';geoDirty=true;dirty()}
+function seedSamples(n){
+ const P=LAY.P.filter(p=>p.kind!=='ledge'&&p.kind!=='end'),wts=P.map(p=>Math.max(1,(p.bb[2]-p.bb[0])*(p.bb[3]-p.bb[1])*(p.kind==='side'&&p.g.h>120?.5:1)));
+ const tot=wts.reduce((a,b)=>a+b,0),keys=['rect','rect','circle','tri'];
+ for(let i=0;i<n;i++){let r=Math.random()*tot,k=0;while(k<P.length-1&&r>wts[k]){r-=wts[k];k++}
+  const p=P[k],[a,b]=p.rand(),sh=keys[(Math.random()*4)|0],w=+(5+Math.random()*10).toFixed(1);
+  S.st.push(newSticker(sh,p.key,a,b,{color:PALETTE[(Math.random()*11)|0],rot:Math.random()*28-14,w,h:sh==='circle'?w:sh==='tri'?+(w*.87).toFixed(1):+(w*(.5+Math.random()*.4)).toFixed(1)}))}
+}
+
+/* ================= 3D ================= */
+let T=null,netDirty=true,texDirty=true,geoDirty=true,lastTex=0,drag3=null;
+const dirty=()=>{netDirty=texDirty=true};
+const texC=document.createElement('canvas');
+function init3D(){
+ const host=$('#three');
+ if(!window.THREE||!THREE.OrbitControls){host.innerHTML='<div class="msg3">3D engine failed to load. Check your connection and reload. The flat pattern still works.</div>';return}
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+ renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;host.append(renderer.domElement);
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,1,1,20000);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x77756f,.95));
+ const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(300,600,400);scene.add(sun);
+ const fill=new THREE.DirectionalLight(0xffffff,.25);fill.position.set(-400,200,-300);scene.add(fill);
+ const group=new THREE.Group();scene.add(group);
+ const ground=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshStandardMaterial({color:0x9a9a94,roughness:1,transparent:true,opacity:.35}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+ T={renderer,scene,camera,group,ground,ray:new THREE.Raycaster(),pick:[],skin:[]};
+ // our pointer handlers go first so a sticker grab never starts an orbit
+ const el=renderer.domElement;
+ el.addEventListener('pointerdown',down3,{capture:true});
+ el.addEventListener('pointermove',hover3);
+ el.addEventListener('wheel',wheel3,{capture:true,passive:false});
+ const controls=new THREE.OrbitControls(camera,el);controls.enableDamping=true;controls.dampingFactor=.08;T.controls=controls;
+ host.addEventListener('dragover',e=>{e.preventDefault();host.classList.add('drop')});
+ host.addEventListener('dragleave',()=>host.classList.remove('drop'));
+ host.addEventListener('drop',e=>{e.preventDefault();host.classList.remove('drop');const fl=[...(e.dataTransfer.files||[])].filter(f=>/\.svg$/i.test(f.name)||f.type==='image/svg+xml');if(fl.length){const cx=e.clientX,cy=e.clientY;importSVGFiles(fl,id=>{const h=pickPole(cx,cy);if(h)addSticker(newSticker(id,h.p.key,h.a,h.b));else addAtCenter(id)});return}const d=e.dataTransfer.getData('text/plain');if(!d.startsWith('shape:'))return;
+  const h=pickPole(e.clientX,e.clientY);if(!h){toast('Drop it onto the pole');return}addSticker(newSticker(d.slice(6),h.p.key,h.a,h.b))});
+ const r3=new ResizeObserver(()=>{const r=host.getBoundingClientRect();if(!r.width)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()});r3.observe(host);
+ $('#showPole').onchange=e=>{T.poleGroup&&(T.poleGroup.visible=e.target.checked)};
+ $('#spin').onchange=e=>{controls.autoRotate=e.target.checked;controls.autoRotateSpeed=1.4};
+ $('#cam').onclick=camFit;
+}
+function ndc(cx,cy){const r=T.renderer.domElement.getBoundingClientRect();return new THREE.Vector2(((cx-r.left)/r.width)*2-1,-((cy-r.top)/r.height)*2+1)}
+function pickPole(cx,cy){T.ray.setFromCamera(ndc(cx,cy),T.camera);const h=T.ray.intersectObjects(T.pick,false)[0];if(!h)return null;const p=pieceByKey(h.object.userData.key);if(!p)return null;const[a,b]=worldToParam(p,h.point);return{p,a,b}}
+function pickSticker(cx,cy){T.ray.setFromCamera(ndc(cx,cy),T.camera);const hits=T.ray.intersectObjects(T.skin,false);
+ for(const h of hits){if(!h.uv)continue;const st=hitTest(h.uv.x*LAY.W,(1-h.uv.y)*LAY.H);if(st)return st;
+  // a hit on bare pole in front blocks stickers behind it
+  if(T.poleGroup.visible)break}
+ return null}
+function addAtCenter(shape){
+ const fb=()=>{const p=LAY.P[0],[a,b]=p.rand();return{p,a,b}};
+ if(!T){const h=fb();addSticker(newSticker(shape,h.p.key,h.a,h.b));return}
+ const r=T.renderer.domElement.getBoundingClientRect();const h=pickPole(r.left+r.width/2,r.top+r.height/2)||fb();
+ addSticker(newSticker(shape,h.p.key,h.a,h.b));
+}
+function down3(e){
+ if(e.button!==0)return;const st=pickSticker(e.clientX,e.clientY);
+ if(!st){if(S.sel){S.sel=null;renderProps();dirty()}return}
+ e.stopImmediatePropagation();e.preventDefault();
+ if(S.sel!==st.id){S.sel=st.id;renderProps();dirty()}
+ const h=pickPole(e.clientX,e.clientY);
+ drag3={st,key:h?h.p.key:null,da:h&&h.p.key===st.on?(h.p.periodic?((st.a-h.a+1.5)%1)-.5:st.a-h.a):0,db:h&&h.p.key===st.on?st.b-h.b:0,moved:false};
+ T.controls.enabled=false;T.renderer.domElement.setPointerCapture(e.pointerId);T.renderer.domElement.style.cursor='grabbing';
+ window.addEventListener('pointermove',move3);window.addEventListener('pointerup',up3,{once:true});
+}
+function move3(e){
+ const d=drag3;if(!d)return;const h=pickPole(e.clientX,e.clientY);if(!h)return;const st=d.st;
+ if(h.p.key!==st.on){st.on=h.p.key;d.da=0;d.db=0}
+ [st.a,st.b]=clampAB(h.p,h.a+d.da,h.b+d.db);
+ d.moved=true;dirty();
+}
+function up3(){window.removeEventListener('pointermove',move3);if(drag3&&drag3.moved)commit();drag3=null;if(T){T.controls.enabled=true;T.renderer.domElement.style.cursor=''}texDirty=true}
+let hovQ=0;function hover3(e){if(drag3||hovQ)return;hovQ=requestAnimationFrame(()=>{hovQ=0;T.renderer.domElement.style.cursor=pickSticker(e.clientX,e.clientY)?'grab':''})}
+function wheel3(e){const s=sel();if(!s||!(e.shiftKey||e.altKey))return;e.preventDefault();e.stopImmediatePropagation();
+ const d=(e.deltaY||e.deltaX);if(e.shiftKey)s.rot+=d>0?5:-5;else{const f=d>0?1/1.06:1.06;s.w=+(s.w*f).toFixed(2);s.h=+(s.h*f).toFixed(2)}
+ propsLive();dirty();clearTimeout(kT);kT=setTimeout(commit,350)}
+function camFit(){if(!T||!LAY)return;const H=LAY.totalH,R=LAY.maxR,fh=Math.min(H,220);T.controls.target.set(0,fh*.45,0);T.camera.position.set(R*2.5+fh*.7,fh*.62,R*3.5+fh*1.25);T.controls.update()}
+function mkGeo(P,N,UV,I){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));geo.setIndex(I);return geo}
+function faceGeo(p,s0,s1,ns,nt,off){
+ const P=[],N=[],UV=[],I=[];
+ for(let j=0;j<=nt;j++)for(let i=0;i<=ns;i++){
+  const s=lerp(s0,s1,i/ns),t=j/nt,q=paramTo3D(p,Math.min(s,1-1e-9)+(s>=1?0:0),t),nn=q.N;
+  const g=p.g.pos(s,t);P.push(g[0]+nn[0]*off,g[1]+p.y0+nn[1]*off,g[2]+nn[2]*off);N.push(...nn);
+  const u=p.to(s,t);UV.push(u[0]/LAY.W,1-u[1]/LAY.H);
+ }
+ const w=ns+1;for(let j=0;j<nt;j++)for(let i=0;i<ns;i++){const a=j*w+i,b=a+1,c=a+w,d=c+1;I.push(a,b,c,b,d,c)}
+ return mkGeo(P,N,UV,I);
+}
+function ledgeGeo(p,off){
+ const sh=new THREE.Shape(p.outerXZ.map(([x,z])=>new THREE.Vector2(x,z)));
+ sh.holes.push(new THREE.Path(p.holeXZ.map(([x,z])=>new THREE.Vector2(x,z))));
+ const sg=new THREE.ShapeGeometry(sh),pa=sg.attributes.position,P=[],N=[],UV=[];
+ for(let i=0;i<pa.count;i++){const x=pa.getX(i),z=pa.getY(i);P.push(x,p.y0+off,z);N.push(0,1,0);const u=p.cv(...p.loc(x,z));UV.push(u[0]/LAY.W,1-u[1]/LAY.H)}
+ const I=sg.index?[...sg.index.array]:[...Array(pa.count).keys()];
+ for(let i=0;i<I.length;i+=3){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t}
+ sg.dispose();return mkGeo(P,N,UV,I);
+}
+function fixWinding(P,N,I){for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,u=[P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2]],v=[P[c]-P[a],P[c+1]-P[a+1],P[c+2]-P[a+2]];
+ const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[0]*N[a]+n[1]*N[a+1]+n[2]*N[a+2]<0){const t=I[i+1];I[i+1]=I[i+2];I[i+2]=t}}}
+function pieceGeos(p,off){
+ if(p.kind==='side'){const faces=p.g.faces,parts=faces>1?[...Array(faces)].map((_,i)=>[i/faces,(i+1)/faces,1,2]):[[0,1,128,p.g.fan?20:2]];return parts.map(([a,b,ns,nt])=>faceGeo(p,a,b,ns,nt,off))}
+ if(p.kind==='ledge')return[ledgeGeo(p,off)];
+ const P=[],N=[],UV=[],I=[];
+ const push=(a,b)=>{const q=p.p3(a,b);P.push(q.P[0]+q.N[0]*off,q.P[1]+q.N[1]*off,q.P[2]+q.N[2]*off);N.push(...q.N);const u=p.paramNet(a,b);UV.push(u[0]/LAY.W,1-u[1]/LAY.H)};
+ if(p.geoKind==='face'){const sg=new THREE.ShapeGeometry(new THREE.Shape(p.prof.map(([x,y])=>new THREE.Vector2(x,y)))),pa=sg.attributes.position;
+  for(let i=0;i<pa.count;i++)push(pa.getX(i),pa.getY(i));I.push(...(sg.index?sg.index.array:[...Array(pa.count).keys()]));sg.dispose()}
+ else if(p.geoKind==='end'){const D=p.dp,w=p.wd;[[-w/2,-D/2],[w/2,-D/2],[w/2,D/2],[-w/2,D/2]].forEach(([a,b])=>push(a,b));I.push(0,1,2,0,2,3)}
+ else{const D=p.dp,ls=[...new Set(p.m.sv.map(s=>+p.bd.lOf(s).toFixed(5)))].sort((a,b)=>a-b);
+  ls.forEach(l=>{push(l,-D/2);push(l,D/2)});for(let i=0;i+1<ls.length;i++){const a=2*i;I.push(a,a+2,a+1,a+1,a+2,a+3)}}
+ fixWinding(P,N,I);return[mkGeo(P,N,UV,I)];
+}
+function build3D(){
+ const G=T.group;G.traverse(o=>{if(o.geometry)o.geometry.dispose()});G.clear();T.pick=[];T.skin=[];
+ T.tex&&T.tex.dispose();
+ const maxT=Math.min(8192,T.renderer.capabilities.maxTextureSize);let ppc=Math.min(20,maxT/Math.max(LAY.W,LAY.H));
+ if(LAY.W*LAY.H*ppc*ppc>48e6)ppc=Math.sqrt(48e6/(LAY.W*LAY.H));
+ T.ppc=ppc;texC.width=Math.round(LAY.W*ppc);texC.height=Math.round(LAY.H*ppc);
+ T.tex=new THREE.CanvasTexture(texC);T.tex.encoding=THREE.sRGBEncoding;T.tex.anisotropy=T.renderer.capabilities.getMaxAnisotropy();
+ const poleM=new THREE.MeshStandardMaterial({color:0xb4b7b2,metalness:.35,roughness:.55,side:THREE.DoubleSide});
+ const capM=new THREE.MeshStandardMaterial({color:0xa9aca7,metalness:.3,roughness:.6,side:THREE.DoubleSide});
+ const frontM=new THREE.MeshStandardMaterial({map:T.tex,alphaTest:.5,roughness:.55,metalness:.05,side:THREE.DoubleSide});
+ const poleG=new THREE.Group();G.add(poleG);T.poleGroup=poleG;poleG.visible=$('#showPole').checked;
+ const off=Math.max(.05,(+$('#thick').value||1.5)/10/2);
+ for(const p of LAY.P){
+  for(const g of pieceGeos(p,0)){const m=new THREE.Mesh(g,poleM);m.userData.key=p.key;if(p.kind==='ledge'){m.visible=false;G.add(m)}else poleG.add(m);T.pick.push(m)}
+  for(const g of pieceGeos(p,off)){const m=new THREE.Mesh(g,frontM);G.add(m);T.skin.push(m)}
+  if(p.kind==='side'){const faces=p.g.faces;for(const t of p.j===0?[0,1]:[1]){const ring=[],N=faces>1?faces:64;for(let i=0;i<N;i++){const q=p.g.pos(i/N,t);ring.push(new THREE.Vector2(q[0],q[2]))}
+   const cg=new THREE.ShapeGeometry(new THREE.Shape(ring));cg.rotateX(Math.PI/2);cg.translate(0,p.y0+t*p.g.h-.02,0);poleG.add(new THREE.Mesh(cg,capM))}}
+ }
+ const R=LAY.maxR*3;T.ground.scale.set(R,R,1);
+ if(!T.fitted){camFit();T.fitted=1}
+}
+function renderTex(){const x=texC.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,texC.width,texC.height);x.setTransform(T.ppc,0,0,T.ppc,0,0);drawContent(x,{edges:S.edges,sel:true});T.tex.needsUpdate=true}
+function tick(t){
+ if((netDirty||texDirty)&&LAY)computePlacements();
+ if(netDirty&&LAY&&!$('#app').classList.contains('noflat')){drawNet();netDirty=false}
+ if(T){if(geoDirty){build3D();geoDirty=false;texDirty=true}
+  if(texDirty&&(!drag3||t-lastTex>90)){renderTex();texDirty=false;lastTex=t}
+  T.controls.update();T.renderer.render(T.scene,T.camera)}
+ else geoDirty=false;
+ requestAnimationFrame(tick);
+}
+$('#thick').onchange=()=>{geoDirty=true};
+
+/* ================= fabrication exports ================= */
+// marching squares on a scalar grid: closed contours (for DXF) + inside triangles & boundary walls (for STL)
+function marching(f,W,H,thr,wantFill){
+ const v=(i,j)=>(i<0||j<0||i>=W||j>=H)?0:f[j*W+i];
+ const segs=[],tris=wantFill?[]:null,eP=new Map();
+ const ep=(key,x,y)=>{if(!eP.has(key))eP.set(key,[x,y]);return key};
+ for(let j=-1;j<H;j++)for(let i=-1;i<W;i++){
+  const a=v(i,j),b=v(i+1,j),c=v(i+1,j+1),d=v(i,j+1);
+  const ia=a>=thr,ib=b>=thr,ic=c>=thr,id=d>=thr;
+  if(!(ia||ib||ic||id))continue;
+  const full=ia&&ib&&ic&&id;
+  if(full&&!wantFill)continue;
+  const K=(x,y)=>(y+1)*(W+3)+(x+1);
+  const it=(va,vb)=>clamp((thr-va)/((vb-va)||1e-9),.01,.99);
+  const C=[[i,j,ia,a],[i+1,j,ib,b],[i+1,j+1,ic,c],[i,j+1,id,d]];
+  const E=[()=>ep('h'+K(i,j),i+it(a,b),j),()=>ep('v'+K(i+1,j),i+1,j+it(b,c)),()=>ep('h'+K(i,j+1),i+it(d,c),j+1),()=>ep('v'+K(i,j),i,j+it(a,d))];
+  const poly=[];// [x,y,edgeKey|null]
+  for(let q=0;q<4;q++){const cur=C[q],nx=C[(q+1)%4];if(cur[2])poly.push([cur[0],cur[1],null]);if(cur[2]!==nx[2]){const k=E[q]();const P=eP.get(k);poly.push([P[0],P[1],k])}}
+  for(let q=0;q<poly.length;q++){const A=poly[q],B=poly[(q+1)%poly.length];if(A[2]&&B[2])segs.push([A[2],B[2]])}
+  if(wantFill)for(let q=1;q+1<poly.length;q++)tris.push([poly[0][0],poly[0][1]],[poly[q][0],poly[q][1]],[poly[q+1][0],poly[q+1][1]]);
+ }
+ // link boundary segments into closed rings
+ const next=new Map();for(const[s,e]of segs)next.set(s,e);
+ const rings=[],seen=new Set();
+ for(const[s]of segs){if(seen.has(s))continue;const r=[];let k=s,guard=0;while(!seen.has(k)&&guard++<1e7){seen.add(k);r.push(eP.get(k));k=next.get(k);if(k===undefined)break}if(r.length>2)rings.push(r)}
+ return{rings,tris,walls:segs.map(([s,e])=>[eP.get(s),eP.get(e)])};
+}
+function rdp(pts,eps){if(pts.length<4)return pts;const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const st=[[0,pts.length-1]];
+ while(st.length){const[a,b]=st.pop();let mi=-1,md=eps;const A=pts[a],B=pts[b],dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy)||1e-9;
+  for(let i=a+1;i<b;i++){const d=Math.abs(dx*(pts[i][1]-A[1])-dy*(pts[i][0]-A[0]))/L;if(d>md){md=d;mi=i}}
+  if(mi>0){keep[mi]=1;st.push([a,mi],[mi,b])}}
+ return pts.filter((_,i)=>keep[i])}
+function simplifyRing(r,eps){if(r.length<8)return r;let far=0,fd=0;for(let i=1;i<r.length;i++){const d=Math.hypot(r[i][0]-r[0][0],r[i][1]-r[0][1]);if(d>fd){fd=d;far=i}}
+ const a=rdp(r.slice(0,far+1),eps),b=rdp(r.slice(far).concat([r[0]]),eps);return a.concat(b.slice(1,-1))}
+const ringArea=r=>{let s=0;for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2};
+
+// one sticker, clipped to its piece (seams continue across): raster in sticker-local frame, 'px' per cm
+function stickerMask(st,pl,pxcm){
+ const pad=1,Wc=Math.ceil((st.w+2*pad)*pxcm),Hc=Math.ceil((st.h+2*pad)*pxcm),c=document.createElement('canvas');c.width=Wc;c.height=Hc;
+ const x=c.getContext('2d'),ox=(st.w/2+pad)*pxcm,oy=(st.h/2+pad)*pxcm,p=pl.p;
+ x.setTransform(pxcm,0,0,pxcm,ox,oy);x.rotate(-pl.ang);x.translate(-pl.x,-pl.y);x.fillStyle='#000';
+ for(const k of p.seam?[0,-1,1]:[0]){x.save();if(k)seamApply(x,p,k);piecePath(x,p);x.fill('evenodd');x.restore()}
+ const r=stRad(st);
+ for(const d of LAY.DL){if(d.H!==p)continue;for(const k of p.seam?[0,-1,1]:[0]){const c=k?seamPt(p,k,pl.x,pl.y):[pl.x,pl.y];
+  for(const sg of d.segs){if(segDist(c,sg.h0,sg.h1)>r)continue;x.save();if(k)seamApply(x,p,-k);x.transform(...sg.Ti);x.beginPath();polyPath(x,sg.strip);x.clip();piecePath(x,d.P);x.fill('evenodd');x.restore()}}}
+ // inside corners: where two different edges claim the same flat area, a flat sticker would have to pleat — trim it there (a dart)
+ {const near=[],ad=(a,b)=>{let d=Math.abs(a-b)%TAU;return d>Math.PI?TAU-d:d};
+  for(const d of LAY.DL){if(d.H!==p)continue;for(const k of p.seam?[0,-1,1]:[0]){const c=k?seamPt(p,k,pl.x,pl.y):[pl.x,pl.y];
+   d.segs.forEach((sg,i)=>{if(segDist(c,sg.h0,sg.h1)>r)return;const quad=sg.stripH.map(q=>k?seamPt(p,-k,...q):q),bb=bbOf(quad);near.push({d,i,k,quad,bb,ang:Math.atan2(sg.h1[1]-sg.h0[1],sg.h1[0]-sg.h0[0])})})}}
+  let cut=false;
+  for(let i=0;i<near.length;i++)for(let j=i+1;j<near.length;j++){const A=near[i],B=near[j];
+   if(A.d===B.d&&A.k===B.k&&Math.abs(A.i-B.i)<=8&&ad(A.ang,B.ang)<.26)continue;
+   if(A.bb[2]<B.bb[0]||B.bb[2]<A.bb[0]||A.bb[3]<B.bb[1]||B.bb[3]<A.bb[1])continue;
+   x.save();x.beginPath();polyPath(x,A.quad);x.clip();x.globalCompositeOperation='destination-out';x.beginPath();polyPath(x,B.quad);x.fill();x.restore();cut=true}
+  if(cut)for(const k of p.seam?[0,-1,1]:[0]){x.save();if(k)seamApply(x,p,k);piecePath(x,p);x.fill('evenodd');x.restore()}}
+ x.setTransform(pxcm,0,0,pxcm,ox,oy);x.globalCompositeOperation='source-in';{const sh=shapeOf(st);ringsPath(x,ringsOf(sh,st.w,st.h,st.r));x.fill(ruleOf(sh))}
+ const d=x.getImageData(0,0,Wc,Hc).data,f=new Float32Array(Wc*Hc);for(let i=0;i<Wc*Hc;i++)f[i]=d[i*4+3]/255;
+ return{f,W:Wc,H:Hc,ox,oy,pxcm};
+}
+// local cm (sticker frame) → flat net position (with seam continuation)
+function localToNet(pl,lx,ly){const c=Math.cos(pl.ang),s=Math.sin(pl.ang);return[pl.x+lx*c-ly*s,pl.y+lx*s+ly*c]}
+const netFold=p=>p.foldSegs;
+// fold lines of a piece expressed in a sticker's local frame and clipped to its mask
+function stickerBends(st,pl,m){
+ const p=pl.p,out=[];
+ const c=Math.cos(-pl.ang),s=Math.sin(-pl.ang),toL=(X,Y)=>{const dx=X-pl.x,dy=Y-pl.y;return[dx*c-dy*s,dx*s+dy*c]};
+ for(const k of p.seam?[0,-1,1]:[0])for(const[a,b]of netFold(p)){
+  const A=k?seamPt(p,k,...a):a,B=k?seamPt(p,k,...b):b,LA=toL(...A),LB=toL(...B),n=Math.ceil(Math.hypot(LB[0]-LA[0],LB[1]-LA[1])*m.pxcm);
+  let run=null;for(let i=0;i<=n;i++){const t=i/n,lx=lerp(LA[0],LB[0],t),ly=lerp(LA[1],LB[1],t),X=Math.round(lx*m.pxcm+m.ox),Y=Math.round(ly*m.pxcm+m.oy);
+   const on=X>=0&&Y>=0&&X<m.W&&Y<m.H&&m.f[Y*m.W+X]>.5;if(on){if(!run)run=[[lx,ly],[lx,ly]];else run[1]=[lx,ly]}else if(run){out.push(run);run=null}}
+  if(run)out.push(run)}
+ const mk=(lx,ly)=>{const X=Math.round(lx*m.pxcm+m.ox),Y=Math.round(ly*m.pxcm+m.oy);return X>=0&&Y>=0&&X<m.W&&Y<m.H&&m.f[Y*m.W+X]>.5};
+ for(const d of LAY.DL){if(d.H!==p)continue;for(const k of p.seam?[0,-1,1]:[0])for(const sg of d.segs){
+  const A=k?seamPt(p,k,...sg.h0):sg.h0,B=k?seamPt(p,k,...sg.h1):sg.h1,LA=toL(...A),LB=toL(...B),dx=LB[0]-LA[0],dy=LB[1]-LA[1],L=Math.hypot(dx,dy);if(L<1e-6)continue;
+  const nx=-dy/L*.3,ny=dx/L*.3,n=Math.max(2,Math.ceil(L*m.pxcm));let run=null;
+  for(let i=0;i<=n;i++){const lx=lerp(LA[0],LB[0],i/n),ly=lerp(LA[1],LB[1],i/n),on=mk(lx+nx,ly+ny)&&mk(lx-nx,ly-ny);
+   if(on){if(!run)run=[[lx,ly],[lx,ly]];else run[1]=[lx,ly]}else if(run){out.push(run);run=null}}
+  if(run)out.push(run)}}
+ return out.filter(r=>Math.hypot(r[1][0]-r[0][0],r[1][1]-r[0][1])>.3);
+}
+// DXF (R12 ASCII). ents: {t:'poly',layer,pts(closed)} {t:'line',layer,a,b} {t:'text',layer,at,h,s}
+const ACI={CUT:7,BEND:1,REF:8,NOTE:3};
+function dxf(ents,unit){
+ const k=unit==='in'?1/25.4:1,F=v=>(v*k).toFixed(4),L=[];const p=(...a)=>L.push(...a.map(String));
+ const layers=[...new Set(ents.map(e=>e.layer))];
+ p(0,'SECTION',2,'HEADER',9,'$INSUNITS',70,unit==='in'?1:4,9,'$MEASUREMENT',70,unit==='in'?0:1,0,'ENDSEC');
+ p(0,'SECTION',2,'TABLES',0,'TABLE',2,'LAYER',70,layers.length);
+ for(const l of layers)p(0,'LAYER',2,l,70,0,62,ACI[l]||(l.startsWith('COLOR_')?5:7),6,'CONTINUOUS');
+ p(0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
+ for(const e of ents){
+  if(e.t==='poly'){p(0,'POLYLINE',8,e.layer,66,1,70,1,10,0,20,0,30,0);for(const q of e.pts)p(0,'VERTEX',8,e.layer,10,F(q[0]),20,F(-q[1]),30,0);p(0,'SEQEND',8,e.layer)}
+  else if(e.t==='line')p(0,'LINE',8,e.layer,10,F(e.a[0]),20,F(-e.a[1]),30,0,11,F(e.b[0]),21,F(-e.b[1]),31,0);
+  else if(e.t==='text')p(0,'TEXT',8,e.layer,10,F(e.at[0]),20,F(-e.at[1]),30,0,40,F(e.h),1,e.s);
+ }
+ p(0,'ENDSEC',0,'EOF');return L.join('\r\n');
+}
+// minimal ZIP (store)
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zip(files){
+ const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ for(const f of files){
+  const name=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):new Uint8Array(f.data),crc=crc32(data);
+  const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+  h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+  parts.push(new Uint8Array(h.buffer),name,data);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);
+  c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+  cen.push(new Uint8Array(c.buffer),name);off+=30+name.length+data.length;
+ }
+ const cs=cen.reduce((s,u)=>s+u.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'});
+}
+const hexName=c=>c.replace('#','').toUpperCase();
+
+// ---- export 1: every sticker as its own flat part (true size, clipped where the pole ends), grouped by colour
+function buildParts(){
+ computePlacements();const unit=$('#units').value,files=[],bom=[['id','shape','colour','width_cm','height_cm','area_cm2','on','bend_lines','file']];let n=0;
+ const sheet=[];let sx=0,sy=0,rowH=0;const SHEETW=1200;
+ S.st.forEach((st,idx)=>{
+  const pl=PL.get(st.id);if(!pl)return;const m=stickerMask(st,pl,50);
+  const {rings}=marching(m.f,m.W,m.H,.5,false);
+  const toMM=([x,y])=>[(x-m.ox)/m.pxcm*10,(y-m.oy)/m.pxcm*10];
+  const R=rings.map(r=>simplifyRing(r.map(toMM),.05)).filter(r=>Math.abs(ringArea(r))>1);
+  if(!R.length)return;n++;
+  const bends=stickerBends(st,pl,m).map(([a,b])=>[[a[0]*10,a[1]*10],[b[0]*10,b[1]*10]]);
+  const id=String(idx+1).padStart(3,'0'),col=hexName(st.color),fn=`parts/${col}/P${id}.dxf`;
+  const ents=[...R.map(r=>({t:'poly',layer:'CUT',pts:r})),...bends.map(([a,b])=>({t:'line',layer:'BEND',a,b}))];
+  files.push({name:fn,data:dxf(ents,unit)});
+  const area=R.reduce((s,r)=>s+Math.abs(ringArea(r)),0)/100;
+  bom.push([`P${id}`,shapeOf(st).name,'#'+col,st.w,st.h,area.toFixed(1),pl.p.label.split(' — ')[0],bends.length,fn]);
+  // nest onto an overview sheet (bounding-box rows)
+  let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const r of R)for(const[x,y]of r){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}
+  const w=b-a,h=d-c;if(sx+w>SHEETW){sx=0;sy+=rowH+10;rowH=0}
+  const sh=([x,y])=>[x-a+sx,y-c+sy];
+  sheet.push(...R.map(r=>({t:'poly',layer:'CUT',pts:r.map(sh)})),...bends.map(([p,q])=>({t:'line',layer:'BEND',a:sh(p),b:sh(q)})),{t:'text',layer:'NOTE',at:sh([a+2,c+8]),h:5,s:`P${id} #${col}`});
+  sx+=w+10;rowH=Math.max(rowH,h);
+ });
+ files.push({name:'parts-overview-all.dxf',data:dxf(sheet,unit)});
+ files.push({name:'parts-bom.csv',data:bom.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n')});
+ files.push({name:'README.txt',data:`Pole Net — sticker parts\nUnits: ${unit}. One closed outline per part on layer CUT; BEND lines where a part wraps over a corner of the pole (bend toward the back, colour side out).\nparts/<colour>/Pxxx.dxf = one part per file (what laser / waterjet services like SendCutSend expect).\nparts-overview-all.dxf = every part laid out for reference (NOTE layer holds labels — delete before quoting).\nparts-bom.csv = colour, size and area of each part.\nParts that cross the seam of a round section are one piece (the seam is only in the flat drawing).\n`});
+ return{blob:zip(files),n};
+}
+// ---- export 2: flat pattern per piece — union outline (cut), folds (bend), each sticker outline per colour (reference)
+function buildFlat(){
+ computePlacements();const unit=$('#units').value,files=[],all=[];
+ for(const p of LAY.P){
+  const pxcm=15,[bx0,by0,bx1,by1]=p.bb,W=Math.ceil((bx1-bx0+4)*pxcm),H=Math.ceil((by1-by0+4)*pxcm),c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');x.setTransform(pxcm,0,0,pxcm,(2-bx0)*pxcm,(2-by0)*pxcm);drawContent(x,{only:p,solid:'#000'});
+  const d=x.getImageData(0,0,W,H).data,f=new Float32Array(W*H);let any=0;for(let i=0;i<W*H;i++){f[i]=d[i*4+3]/255;any|=d[i*4+3]}
+  if(!any)continue;
+  const{rings}=marching(f,W,H,.5,false);
+  const toMM=([X,Y])=>[(X/pxcm-2)*10,(Y/pxcm-2)*10];
+  const ents=rings.map(r=>({t:'poly',layer:'CUT',pts:simplifyRing(r.map(toMM),.08)})).filter(e=>Math.abs(ringArea(e.pts))>4);
+  const pc=([X,Y])=>[(X-bx0)*10,(Y-by0)*10];
+  for(const[a,b]of netFold(p)){const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*pxcm);let run=null;
+   for(let i=0;i<=n;i++){const q=[lerp(a[0],b[0],i/n),lerp(a[1],b[1],i/n)],X=Math.round((q[0]-bx0+2)*pxcm),Y=Math.round((q[1]-by0+2)*pxcm),on=f[Y*W+X]>.5;
+    if(on){if(!run)run=[q,q];else run[1]=q}else if(run){ents.push({t:'line',layer:'BEND',a:pc(run[0]),b:pc(run[1])});run=null}}
+   if(run)ents.push({t:'line',layer:'BEND',a:pc(run[0]),b:pc(run[1])})}
+  ents.push({t:'poly',layer:'REF',pts:p.out.map(pc)});if(p.hole)ents.push({t:'poly',layer:'REF',pts:p.hole.map(pc)});
+  for(const st of S.st){const pl=PL.get(st.id);if(!pl||pl.p!==p)continue;
+   for(const o of ringsOf(shapeOf(st),st.w,st.h,st.r))for(const k of p.seam?[0,-1,1]:[0]){const net=o.map(([lx,ly])=>{let q=localToNet(pl,lx,ly);if(k)q=seamPt(p,k,...q);return q});
+    if(net.some(q=>inPiece(p,q[0],q[1])))ents.push({t:'poly',layer:'COLOR_'+hexName(st.color),pts:net.map(pc)})}}
+  const nm=`flat/${p.fname}.dxf`;
+  files.push({name:nm,data:dxf(ents,unit)});
+  const ofs=([X,Y])=>[X+bx0*10,Y+by0*10];
+  all.push(...ents.map(e=>e.t==='poly'?{...e,pts:e.pts.map(ofs)}:{...e,a:ofs(e.a),b:ofs(e.b)}));
+ }
+ files.push({name:'flat-all-pieces.dxf',data:dxf(all,unit)});
+ files.push({name:'flat-pattern.svg',data:buildSVG()});
+ files.push({name:'README.txt',data:`Pole Net — flat pattern\nUnits: ${unit}. Layers: CUT = outline of the sticker skin (stickers only, pole removed); BEND = fold lines inside the skin; REF = outline of the pole piece; COLOR_xxxxxx = each sticker outline by colour (for paint masks / engraving).\nRound sections are rolled, polygon sections are bent on BEND lines, colour side out. Seam edges (A↔A) are joined after rolling.\n`});
+ return zip(files);
+}
+function buildSVG(){
+ computePlacements();const f=v=>(v*10).toFixed(2),W=LAY.W,H=LAY.H;
+ const clips=LAY.P.map((p,i)=>`<clipPath id="c${i}"><path clip-rule="evenodd" d="M${p.out.map(q=>f(q[0])+' '+f(q[1])).join('L')}Z${p.hole?'M'+p.hole.map(q=>f(q[0])+' '+f(q[1])).join('L')+'Z':''}"/></clipPath>`).join('');
+ const body=LAY.P.map((p,i)=>{let g='';for(const st of S.st){const pl=PL.get(st.id);if(!pl||pl.p!==p)continue;const sh=shapeOf(st),R=ringsOf(sh,st.w,st.h,st.r);
+  for(const k of p.seam?[0,-1,1]:[0]){const d=R.map(o=>'M'+o.map(([lx,ly])=>{let q=localToNet(pl,lx,ly);if(k)q=seamPt(p,k,...q);return f(q[0])+' '+f(q[1])}).join('L')+'Z').join('');g+=`<path d="${d}" fill-rule="${ruleOf(sh)}" fill="${esc(st.color)}"/>`}}
+  return`<g clip-path="url(#c${i})">${g}</g>`}).join('');
+ const ref=LAY.P.map(p=>`<path d="M${p.out.map(q=>f(q[0])+' '+f(q[1])).join('L')}Z${p.hole?'M'+p.hole.map(q=>f(q[0])+' '+f(q[1])).join('L')+'Z':''}"/>`).join('');
+ const fold=LAY.P.flatMap(p=>netFold(p).map(([a,b])=>`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"/>`)).join('');
+ const lab=LAY.P.map(p=>`<text x="${f(p.bb[0])}" y="${f(p.bb[1]-1)}">${esc(p.label)}</text>`).join('');
+ return`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${f(W)}mm" height="${f(H)}mm" viewBox="0 0 ${f(W)} ${f(H)}"><defs>${clips}</defs><g id="stickers">${body}</g><g id="pole-outline" fill="none" stroke="#999" stroke-width="0.5">${ref}</g><g id="fold" stroke="#0066ff" stroke-width="0.5" stroke-dasharray="6 4">${fold}</g><g id="labels" font-family="Archivo, sans-serif" font-size="12" fill="#555">${lab}</g></svg>`;
+}
+// ---- export 3: 3D shell — each sticker a solid plate of material thickness, following the pole, stacked where they overlap
+// which face a flat point belongs to; a point just off every face (outline fringe) goes to the nearest one, never clamped far away
+const DEPTH_NEAR=26;
+function distPiece(p,x,y){if(inPiece(p,x,y))return 0;let d=1e9;for(const o of p.hole?[p.out,p.hole]:[p.out])for(let i=0,j=o.length-1;i<o.length;j=i++)d=Math.min(d,segDist([x,y],o[j],o[i]));return d}
+function locate(H,X,Y){
+ let best=null;const consider=(d,res)=>{if(!best||d<best.d)best={d,res}};
+ for(const k of H.seam?[0,-1,1]:[0]){const q=k?seamPt(H,k,X,Y):[X,Y],d=distPiece(H,...q);if(d===0)return[H,...H.inv(X,Y)];if(k===0||d<.5)consider(d,[H,...H.inv(X,Y)])}
+ for(const d of LAY.DL){if(d.H!==H)continue;for(const k of H.seam?[0,-1,1]:[0]){const q=k?seamPt(H,-k,X,Y):[X,Y];
+  for(const sg of d.segs){const inS=pip(sg.stripH,...q);if(!inS&&segDist(q,sg.h0,sg.h1)>DEPTH_NEAR)continue;
+   const ds=inS?0:Math.min(...sg.stripH.map((v,i,a)=>segDist(q,v,a[(i+1)%4])));if(ds>.5)continue;
+   const r=apT(sg.T,q),dd=distPiece(d.P,...r);consider(dd+ds+(dd+ds===0?segDist(q,sg.h0,sg.h1)*1e-6:0),[d.P,...d.P.inv(...r)])}}}
+ return best.res;
+}
+// crease lines (poly folds + edges to neighbouring faces) in a sticker's local frame, cm
+function creaseSegs(st,pl){
+ const p=pl.p,c=Math.cos(-pl.ang),s=Math.sin(-pl.ang),toL=(X,Y)=>{const dx=X-pl.x,dy=Y-pl.y;return[dx*c-dy*s,dx*s+dy*c]},R=stRad(st)+1,out=[];
+ const add=(A,B)=>{const a=toL(...A),b=toL(...B);if(segDist([0,0],a,b)<R)out.push([a,b])};
+ for(const k of p.seam?[0,-1,1]:[0]){
+  for(const[a,b]of p.foldSegs)add(k?seamPt(p,k,...a):a,k?seamPt(p,k,...b):b);
+  for(const d of LAY.DL)if(d.H===p)for(const sg of d.segs)add(k?seamPt(p,k,...sg.h0):sg.h0,k?seamPt(p,k,...sg.h1):sg.h1);
+ }
+ return out;
+}
+// split triangles (and boundary walls) exactly on every crease so no facet straddles a bend; edge cuts depend only on the edge → stays watertight
+function splitCreases(tris,walls,creases){
+ const VK=new Map(),V=(x,y)=>{const k=x.toFixed(6)+','+y.toFixed(6);let v=VK.get(k);if(!v){v={x,y,c:null};VK.set(k,v)}return v};
+ tris=tris.map(t=>t.map(q=>V(q[0],q[1])));walls=walls.map(w=>w.map(q=>V(q[0],q[1])));
+ for(const[A,B]of creases){
+  const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);if(L<1e-6)continue;const ux=dx/L,uy=dy/L,dir=[ux,uy];
+  const sd=v=>(v.x-A[0])*-uy+(v.y-A[1])*ux,tp=(x,y)=>((x-A[0])*ux+(y-A[1])*uy)/L,inSeg=t=>t>=-.02&&t<=1.02;
+  const TOL=3e-4; // cm: a crease this close to an existing vertex runs through it (no sliver triangles)
+  for(const v of VK.values())if(Math.abs(sd(v))<TOL&&inSeg(tp(v.x,v.y)))v.c=dir;
+  const cut=(a,b)=>{const da=sd(a),db=sd(b);if(Math.abs(da)<TOL||Math.abs(db)<TOL||(da>0)===(db>0))return null;
+   const[p,q]=(a.x<b.x||a.x===b.x&&a.y<b.y)?[a,b]:[b,a],dp=sd(p),dq=sd(q),t=dp/(dp-dq),x=p.x+(q.x-p.x)*t,y=p.y+(q.y-p.y)*t;
+   if(!inSeg(tp(x,y)))return null;
+   if(Math.hypot(x-p.x,y-p.y)<TOL){p.c=dir;return null}if(Math.hypot(x-q.x,y-q.y)<TOL){q.c=dir;return null}
+   const v=V(x,y);v.c=dir;return v};
+  const nt=[];
+  for(const t of tris){const[a,b,c]=t,ab=cut(a,b),bc=cut(b,c),ca=cut(c,a),n=(ab?1:0)+(bc?1:0)+(ca?1:0);
+   if(n===2){if(!ca)nt.push([ab,b,bc],[a,ab,bc],[a,bc,c]);else if(!ab)nt.push([bc,c,ca],[a,b,bc],[a,bc,ca]);else nt.push([a,ab,ca],[ab,b,c],[ab,c,ca])}
+   else if(n===1){if(ab)nt.push([a,ab,c],[ab,b,c]);else if(bc)nt.push([a,b,bc],[a,bc,c]);else nt.push([a,b,ca],[ca,b,c])}
+   else nt.push(t)}
+  tris=nt;
+  const nw=[];for(const w of walls){const m=cut(w[0],w[1]);if(m)nw.push([w[0],m],[m,w[1]]);else nw.push(w)}walls=nw;
+ }
+ return{tris,walls};
+}
+function build3DModel(){
+ computePlacements();const th=Math.max(.3,+$('#thick').value||1.5)/10,tris=[],objV=[],objN=[],objF=[],mtl=new Set();let vi=1;
+ const placed=[];
+ const fn=(A,B,C)=>{const u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],w=[C[0]-A[0],C[1]-A[1],C[2]-A[2]],n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n)||1;return n.map(x=>x/l)};
+ S.st.forEach((st,idx)=>{
+  const pl=PL.get(st.id);if(!pl)return;const p=pl.p;
+  const rad=Math.hypot(st.w,st.h)/2;let layer=0;for(const q of placed)if(q.p===p&&Math.hypot(q.x-pl.x,q.y-pl.y)<q.rad+rad)layer=Math.max(layer,q.layer+1);
+  placed.push({p,x:pl.x,y:pl.y,rad,layer});
+  const step=Math.max(.2,Math.min(st.w,st.h)/30),m=stickerMask(st,pl,1/step);
+  const mc=marching(m.f,m.W,m.H,.5,true);if(!mc.tris.length)return;
+  const toL=q=>[(q[0]-m.ox)/m.pxcm,(q[1]-m.oy)/m.pxcm];
+  const T0=[];for(let i=0;i<mc.tris.length;i+=3)T0.push([toL(mc.tris[i]),toL(mc.tris[i+1]),toL(mc.tris[i+2])]);
+  const{tris:T2,walls}=splitCreases(T0,mc.walls.map(([a,b])=>[toL(a),toL(b)]),creaseSegs(st,pl));
+  const base=layer*.005,cache=new Map();
+  const at=(lx,ly)=>{const[nX,nY]=localToNet(pl,lx,ly),[fp,qa,qb]=locate(p,nX,nY);return paramTo3D(fp,qa,qb)};
+  // crease vertices: bisector normal, offset lengthened (mitre) so both faces keep the full thickness and meet in a sharp line
+  const map3=(v,o)=>{const key=v.x.toFixed(6)+','+v.y.toFixed(6)+','+o;let r=cache.get(key);if(r)return r;
+   const q=at(v.x,v.y);let N=q.N,k=1;
+   if(v.c){const e=.05,px=-v.c[1]*e,py=v.c[0]*e,n1=at(v.x+px,v.y+py).N,n2=at(v.x-px,v.y-py).N,s=[n1[0]+n2[0],n1[1]+n2[1],n1[2]+n2[2]],l=Math.hypot(...s);
+    if(l>1e-6){N=s.map(x=>x/l);k=Math.min(4,2/l)}}
+   r=[(q.P[0]+N[0]*o*k)*10,(q.P[1]+N[1]*o*k)*10,(q.P[2]+N[2]*o*k)*10,N,!!v.c];cache.set(key,r);return r};
+  const startT=tris.length;
+  const push=(A,B,C,want,smooth)=>{let f=fn(A,B,C);if(f[0]*want[0]+f[1]*want[1]+f[2]*want[2]<0){const t=B;B=C;C=t;f=f.map(x=>-x)}
+   const sgn=smooth===-1?-1:1;tris.push({v:[A,B,C],n:smooth?[A,B,C].map(V=>V[4]?f:V[3].map(x=>x*sgn)):[f,f,f]})};
+  for(const t of T2){
+   const top=t.map(v=>map3(v,base+th)),bot=t.map(v=>map3(v,base));
+   const want=[0,1,2].reduce((s,i)=>s.map((x,j)=>x+top[i][3][j]),[0,0,0]);
+   push(top[0],top[1],top[2],want,1);push(bot[0],bot[1],bot[2],want.map(x=>-x),-1);
+  }
+  for(const[A,B]of walls){
+   const a0=map3(A,base),b0=map3(B,base),a1=map3(A,base+th),b1=map3(B,base+th);
+   const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,mid={x:(A.x+B.x)/2,y:(A.y+B.y)/2,c:null},o={x:mid.x+dy/L*.02,y:mid.y-dx/L*.02,c:null};
+   const M0=map3(mid,base),O0=map3(o,base),out=[O0[0]-M0[0],O0[1]-M0[1],O0[2]-M0[2]];
+   push(a0,b0,b1,out,0);push(a0,b1,a1,out,0);
+  }
+  const col=hexName(st.color);mtl.add(col);objF.push(`g P${String(idx+1).padStart(3,'0')}\nusemtl c${col}`);
+  for(let i=startT;i<tris.length;i++){const t=tris[i];for(let j=0;j<3;j++){const v=t.v[j],n=t.n[j];objV.push(`v ${v[0].toFixed(4)} ${v[1].toFixed(4)} ${v[2].toFixed(4)}`);objN.push(`vn ${n[0].toFixed(4)} ${n[1].toFixed(4)} ${n[2].toFixed(4)}`)}
+   objF.push(`f ${vi}//${vi} ${vi+1}//${vi+1} ${vi+2}//${vi+2}`);vi+=3}
+ });
+ // binary STL, Z up
+ const buf=new ArrayBuffer(84+tris.length*50),dv=new DataView(buf);new TextEncoder().encodeInto('Pole Net sticker shell (mm, Z up)',new Uint8Array(buf,0,80));dv.setUint32(80,tris.length,true);
+ let o=84;for(const t of tris){const P=t.v.map(v=>[v[0],-v[2],v[1]]),n=fn(...P);for(const v of[n,...P])for(const c of v){dv.setFloat32(o,c,true);o+=4}o+=2}
+ const mtlTxt=[...mtl].map(c=>{const r=parseInt(c.slice(0,2),16)/255,g=parseInt(c.slice(2,4),16)/255,b=parseInt(c.slice(4,6),16)/255;return`newmtl c${c}\nKd ${r.toFixed(4)} ${g.toFixed(4)} ${b.toFixed(4)}\nKa 0 0 0\nKs 0.1 0.1 0.1\nd 1`}).join('\n\n');
+ const obj=`# Pole Net sticker shell, units mm, Y up\nmtllib pole-shell.mtl\n${objV.join('\n')}\n${objN.join('\n')}\n${objF.join('\n')}\n`;
+ return{blob:zip([{name:'pole-shell.stl',data:buf},{name:'pole-shell.obj',data:obj},{name:'pole-shell.mtl',data:mtlTxt},
+  {name:'README.txt',data:`Pole Net — 3D sticker shell\nUnits mm. STL is Z-up (for 3D printing / quoting), OBJ+MTL is Y-up with one group per sticker, its colour and smooth normals (sharp at the bends).\nEach sticker is a plate ${(th*10).toFixed(1)} mm thick following the surface; where it wraps a corner the mesh is split exactly on the bend and mitred, so the plate keeps its full thickness.\nOverlapping stickers stay on the surface, each layer 0.05 mm above the one below, so a 3D printer merges them into one skin.\n`}]),tris:tris.length};
+}
+
+/* ================= save files ================= */
+let DL=null;
+(async()=>{try{if(window.claude&&claude.use)DL=await claude.use('downloads')}catch(e){}})();
+async function saveFile(name,blob){
+ if(DL){try{await DL.save({filename:name,data:blob});toast('Saved')}catch(e){toast(e&&e.code==='declined'?'Save cancelled':'Could not save ('+(e&&e.code||'error')+')')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+const busy=(msg,fn)=>{toast(msg);setTimeout(fn,60)};
+$('#exParts').onclick=()=>{if(!S.st.length)return toast('No stickers yet');busy('Building parts…',()=>{const r=buildParts();saveFile('pole-sticker-parts.zip',r.blob);toast(r.n+' parts')})};
+$('#exFlat').onclick=()=>{if(!S.st.length)return toast('No stickers yet');busy('Building flat pattern…',()=>saveFile('pole-flat-pattern.zip',buildFlat()))};
+$('#ex3dm').onclick=()=>{if(!S.st.length)return toast('No stickers yet');busy('Building 3D model…',()=>{const r=build3DModel();saveFile('pole-3d-shell.zip',r.blob)})};
+$('#exSnap').onclick=()=>{if(!T){toast('No 3D view');return}T.renderer.render(T.scene,T.camera);T.renderer.domElement.toBlob(b=>b&&saveFile('pole-3d.png',b),'image/png')};
+$('#saveProj').onclick=()=>{syncObj();saveFile('pole-project.json',new Blob([JSON.stringify({app:'pole-net',v:3,kind:S.kind,objs:S.objs,gap:S.gap,shapes:S.shapes})],{type:'application/json'}))};
+$('#loadProj').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const fr=new FileReader();fr.onload=()=>{try{
+ const o=JSON.parse(fr.result);if(o.app!=='pole-net')throw 0;
+ const segsOf=a=>Array.isArray(a)?a.map(g=>({id:String(g.id||nid('g')),name:String(g.name||'Segment'),type:g.type==='poly'?'poly':'round',n:+g.n||4,wb:+g.wb||20,wt:+g.wt||20,h:+g.h||30})):null;
+ S.shapes={...JSON.parse(JSON.stringify(BUILTIN))};for(const[k,v]of Object.entries(o.shapes||{}))if(v&&v.type==='svg'&&Array.isArray(v.rings))S.shapes[k]={name:String(v.name||'SVG').slice(0,24),type:'svg',rings:v.rings.filter(Array.isArray).map(r=>r.map(q=>[+q[0]||0,+q[1]||0])).filter(r=>r.length>2),rule:v.rule==='evenodd'?'evenodd':'nonzero',aspect:+v.aspect||1};else if(v&&(v.type==='ellipse'||Array.isArray(v.pts)))S.shapes[k]={name:String(v.name||'Shape').slice(0,24),type:v.type==='ellipse'?'ellipse':'poly',pts:v.pts&&v.pts.map(q=>[+q[0]||0,+q[1]||0]),aspect:+v.aspect||1,builtin:BUILTIN[k]?1:0};
+ const stOf=a=>(Array.isArray(a)?a:[]).map(s=>({id:nid('s'),shape:S.shapes[s.shape]?s.shape:'rect',on:String(s.on),a:+s.a||0,b:+s.b||0,rot:+s.rot||0,w:+s.w||10,h:+s.h||10,r:+s.r||0,color:/^#[0-9a-f]{6}$/i.test(s.color)?s.color:'#e63a2e'}));
+ const bpOf=b=>{const d={...BENT_PRE.hook};if(b)for(const k of Object.keys(d))if(isFinite(+b[k]))d[k]=+b[k];return d};
+ if(o.v===2){syncObj();S.objs.pole={segs:segsOf(o.segs),bp:null,st:stOf(o.st)};loadObj('pole')}
+ else{for(const k of['pole','bent','basket']){const ob=o.objs&&o.objs[k];if(!ob)continue;S.objs[k]={segs:k==='bent'?null:segsOf(ob.segs),bp:k==='bent'?bpOf(ob.bp):null,st:stOf(ob.st)}}
+  loadObj(['pole','bent','basket'].includes(o.kind)?o.kind:'pole')}
+ S.gap=isFinite(+o.gap)?+o.gap:10;
+ S.sel=null;rebuildShape(true);renderTiles();renderProps();V.touched=0;fit();camFit();commit();toast('Project loaded')}catch(err){toast('Could not read that project file')}};fr.readAsText(f)};
+let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2400)}
+
+/* ================= start: three objects, each with a few solid plates; open on the pole ================= */
+for(const[k,segs,bp,n]of[['bent',null,{...BENT_PRE.photo},0],['basket',mkSegs(PRE_B.basket),null,44],['pole',mkSegs(PRE.p1),null,60]]){S.kind=k;S.segs=segs;S.bp=bp;S.st=[];layout();if(k==='bent')S.st=photoStickers();else seedSamples(n);syncObj()}
+loadObj('bent');
+$('#curColor').value=S.color;readCols();rebuildShape(true);renderTiles();renderSwatches();renderProps();commit();
+try{init3D()}catch(e){$('#three').innerHTML='<div class="msg3">Could not start 3D (WebGL unavailable).</div>';T=null}
+requestAnimationFrame(tick);
+window.__pole={S,svgToShape,switchKind,hitTest,locate,LAY:()=>LAY,place,netToParam,worldToParam,paramTo3D,buildParts,buildFlat,build3DModel,marching,computePlacements,pieceByKey};
+}
+</script>
+</body>
+</html>
